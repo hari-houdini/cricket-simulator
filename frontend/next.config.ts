@@ -56,6 +56,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   // The player seed lives in `data/seeds/` at the repo root, outside this app,
   // and the mock reads it at runtime. Turbopack must be able to see that folder.
   turbopack: {
