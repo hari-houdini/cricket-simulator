@@ -1,4 +1,5 @@
 import type { GameApi } from "../../shared/types/game-api.types";
+import { debugNow } from "../../shared/utils/debug-clock";
 import { createHttpGameApi } from "./http-game-api";
 
 /** The API modes the frontend can run against. */
@@ -36,7 +37,7 @@ function createLazyMockGameApi(): GameApi {
   let mock: Promise<GameApi> | undefined;
   const loaded = (): Promise<GameApi> => {
     mock ??= import("./mock-game-api").then(({ createMockGameApi }) =>
-      createMockGameApi(),
+      createMockGameApi({ now: debugNow }),
     );
     return mock;
   };
