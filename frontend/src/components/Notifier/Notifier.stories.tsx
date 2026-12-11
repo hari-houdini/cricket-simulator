@@ -86,10 +86,10 @@ type Story = StoryObj<typeof meta>;
 export const RefusedAction: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show error" }));
-    const notice = await canvas.findByText(
+    const notice = await canvas.findByRole("alert");
+    await expect(notice).toHaveTextContent(
       "That bid is more than your purse has left.",
     );
-    await expect(notice).toHaveAttribute("role", "alert");
   },
 };
 
@@ -97,10 +97,10 @@ export const RefusedAction: Story = {
 export const Confirmation: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show success" }));
-    const notice = await canvas.findByText(
+    const notice = await canvas.findByRole("status");
+    await expect(notice).toHaveTextContent(
       "Squad saved. The season is starting.",
     );
-    await expect(notice).toHaveAttribute("role", "status");
   },
 };
 
@@ -108,8 +108,8 @@ export const Confirmation: Story = {
 export const ConnectionNotice: Story = {
   render: () => <ConnectionDemo />,
   play: async ({ canvas }) => {
-    const notice = await canvas.findByText("Connection unstable. Retrying...");
-    await expect(notice).toHaveAttribute("role", "alert");
+    const notice = await canvas.findByRole("alert");
+    await expect(notice).toHaveTextContent("Connection unstable. Retrying...");
     await userEvent.click(
       canvas.getByRole("button", { name: "Connection restored" }),
     );

@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 
-import { BroadcastFrame } from "../../_components/BroadcastFrame";
-import { LowerThird } from "../../_components/LowerThird";
-import { ProtoLobbyRoute } from "../../_components/ProtoLobbyRoute";
+import { BroadcastFrame } from "../../../_components/BroadcastFrame";
+import { LowerThird } from "../../../_components/LowerThird";
+import { ProtoLobbyRoute } from "../../../_components/ProtoLobbyRoute";
 
 /**
  * Steps 2 to 8: the lobby. The lobby screen lays out the

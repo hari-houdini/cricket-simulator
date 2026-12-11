@@ -1,23 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import type { Metadata } from "next";
-import { Bodoni_Moda, DM_Sans } from "next/font/google";
-import Link from "next/link";
 
 import "./globals.css";
-import { focusRing } from "../shared/const/focus-ring.styles";
-import { StadiumBackground } from "./_components/StadiumBackground";
 import { AppProviders } from "./AppProviders";
 import { styles } from "./layout.styles";
-
-const bodoniModa = Bodoni_Moda({
-  variable: "--font-bodoni-moda",
-  subsets: ["latin"],
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-});
 
 /**
  * Document head metadata: the title and description used by the browser tab,
@@ -30,61 +16,23 @@ export const metadata: Metadata = {
 };
 
 /**
- * Root layout. Applies the dark-only document styles, loads the two
- * design-system fonts (which become CSS variables that the font tokens read),
- * renders the stadium background behind everything, and renders the app shell:
- * a skip link, the header and primary navigation, and the `<main>` landmark
- * that every page fills.
+ * Root layout. Applies the dark-only document styles and the providers every
+ * route shares. The guest session and the game API live here, above the route
+ * groups, so moving from the home page into a lobby keeps the same session
+ * and, in mock mode, the same in-memory lobbies.
  *
- * @param props.children - The page rendered inside `<main>`.
+ * Each route group brings its own shell and fonts: `(home)` is the Crossbeam
+ * home page, and `(game)` is the stadium shell the lobby screens still use.
+ * Loading the fonts per group keeps each page to two font families.
+ *
+ * @param props.children - The route group's layout.
  * @returns The `<html>` document shell.
  */
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  // `stylex.props` returns its own `className`, so merge it with the font
-  // variables instead of spreading over them, which would drop the fonts.
-  const rootProps = stylex.props(styles.root);
   return (
-    <html
-      lang="en"
-      {...rootProps}
-      className={[
-        rootProps.className,
-        bodoniModa.variable,
-        dmSans.variable,
-      ].join(" ")}
-    >
+    <html lang="en" {...stylex.props(styles.root)}>
       <body {...stylex.props(styles.body)}>
-        <StadiumBackground />
-        <AppProviders>
-          <a href="#main" {...stylex.props(styles.skipLink)}>
-            Skip to content
-          </a>
-          <header {...stylex.props(styles.header)}>
-            <Link href="/" {...stylex.props(styles.brandLink, focusRing.ring)}>
-              <span {...stylex.props(styles.brand)}>IPL Cricket Simulator</span>
-            </Link>
-            <nav aria-label="Primary">
-              <ul {...stylex.props(styles.navList)}>
-                <li>
-                  <Link
-                    href="/"
-                    {...stylex.props(styles.navLink, focusRing.ring)}
-                  >
-                    Home
-                  </Link>
-                </li>
-              </ul>
-            </nav>
-          </header>
-          <main id="main" {...stylex.props(styles.main)}>
-            {children}
-          </main>
-          <footer {...stylex.props(styles.footer)}>
-            <p>
-              A fantasy game. Not affiliated with the Indian Premier League.
-            </p>
-          </footer>
-        </AppProviders>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

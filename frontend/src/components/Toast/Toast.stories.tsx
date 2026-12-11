@@ -35,3 +35,19 @@ export const ErrorTone: Story = {
     );
   },
 };
+
+/** A headline with a detail line, and a dismiss button named after the headline. */
+export const WithTitle: Story = {
+  args: {
+    tone: "error",
+    title: "Couldn’t join the lobby",
+    message:
+      "No lobby uses code QX7R2K. Check it with the owner who created it.",
+    onDismiss: () => {},
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Dismiss: Couldn’t join the lobby" }),
+    ).toBeInTheDocument();
+  },
+};
