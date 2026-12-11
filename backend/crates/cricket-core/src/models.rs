@@ -58,6 +58,9 @@ pub struct Player {
     pub category: Category,
     /// Whether the player has retired.
     pub retired: bool,
+    /// Whether the player is not eligible for India, whatever the category (GLOSSARY.md,
+    /// Overseas player). The squad rules cap these and count Indian players by category.
+    pub overseas: bool,
     /// Batting rating, integer 0 to 100 (ADR 0004).
     pub batting: u8,
     /// Bowling rating, integer 0 to 100 (ADR 0004).

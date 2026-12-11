@@ -138,6 +138,7 @@ pub fn bid_reason(error: &AuctionError) -> &'static str {
         AuctionError::TimerExpired => "lot-closed",
         AuctionError::NotBidding => "not-an-owner",
         AuctionError::AlreadyPassed => "not-an-owner",
+        AuctionError::SquadRule(_) => "squad-rule",
         AuctionError::AlreadyLeading => "already-high-bidder",
         AuctionError::WrongAmount { .. } => "not-next-step",
         AuctionError::Unaffordable { .. } => "over-purse",
@@ -161,6 +162,16 @@ mod tests {
         let body = ApiError::new(409, "XiLockedError").body();
         let json: serde_json::Value = serde_json::from_str(&body).expect("valid JSON");
         assert!(json["reason"].is_null());
+    }
+
+    #[test]
+    fn a_locked_player_is_a_squad_rule_refusal() {
+        assert_eq!(
+            bid_reason(&AuctionError::SquadRule(
+                cricket_core::squad_rules::SquadLock::Reserved
+            )),
+            "squad-rule"
+        );
     }
 
     #[test]

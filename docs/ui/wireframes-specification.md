@@ -274,7 +274,7 @@ All mobile screens are single-column layouts with bottom navigation.
 **Budget Card**:
 - Sticky to top when scrolling
 - Show: 9/15 | ₹28.5cr remaining
-- Show constraints: "Max Foreign: 2/4 ✓"
+- Show the squad rules: "Overseas: 2/6 max ✓", role minimums (Bat 3, WK 2, AR 2, Bowl 4), Indian capped 5–6, uncapped 4–5, and flex slots left. A role that is full for the owner reads "Locked" with the rule that locks it
 
 **Components Used**:
 - Player card (compact, with checkmark)

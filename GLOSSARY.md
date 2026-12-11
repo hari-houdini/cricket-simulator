@@ -42,12 +42,28 @@ _Avoid_: Position, type
 An auction tier for a player: Marquee, Capped or Uncapped. A player's base price follows from its category.
 _Avoid_: Tier, class
 
+**Overseas player**:
+A player who is not eligible to play for India, whatever their category. The squad rules cap them at 6 per squad.
+_Avoid_: Foreign player, import
+
+**Squad rules**:
+The composition every squad must meet, enforced during the auction: at least 3 Batters, 2 Wicket-keepers, 2 All-rounders and 4 Bowlers; at most 6 overseas players; 5 to 6 Indian capped players; 4 to 5 uncapped players. See `docs/game-design.md` section 4.
+_Avoid_: Roster constraints, team balance
+
+**Flex slot**:
+One of the 4 squad places left over once the 11 role-minimum places are counted. It can hold a player of any role.
+_Avoid_: Wildcard, spare
+
+**Locked player**:
+A player an owner cannot bid on because buying them would break that owner's squad rules. The lock is per owner: other owners can still bid.
+_Avoid_: Blocked player, banned, disabled
+
 **Player pool**:
 The master list of real IPL players that the auction draws from. A lobby copies the pool when it is created.
 _Avoid_: Player list, database
 
 **Squad**:
-The 15 players a franchise drafts at auction.
+The 15 players a franchise drafts at auction, within the squad rules.
 _Avoid_: Team (see Franchise), roster
 
 **Starting XI**:

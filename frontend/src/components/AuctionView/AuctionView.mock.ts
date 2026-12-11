@@ -31,6 +31,7 @@ function player(
     role: "batter",
     category,
     retired: false,
+    overseas: false,
     batting: 80,
     bowling: 20,
     fielding: 60,

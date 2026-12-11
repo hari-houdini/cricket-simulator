@@ -22,6 +22,7 @@ function player(id: string, role: Player["role"], batting = 50): Player {
     role,
     category: "capped",
     retired: false,
+    overseas: false,
     batting,
     bowling: 50,
     fielding: 50,

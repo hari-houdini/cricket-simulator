@@ -19,6 +19,7 @@ const player: Player = {
   role: "batter",
   category: "marquee",
   retired: false,
+  overseas: false,
   batting: 90,
   bowling: 20,
   fielding: 70,
@@ -142,6 +143,29 @@ describe("bidBlockReason", () => {
     asha.squad = squad;
 
     expect(bidBlockReason(auction, "asha", 200, NOW)).toBe("squad-full");
+  });
+
+  it("locks a player whose purchase would break the squad rules", () => {
+    const auction = auctionWith();
+    const asha = auction.purses[0];
+    if (!asha) {
+      throw new Error("expected a purse");
+    }
+    // Six overseas players is the cap, so another overseas player is locked.
+    asha.squad = Array.from({ length: 6 }, (_, index) => ({
+      ...player,
+      id: `os-${index}`,
+      overseas: true,
+    }));
+    const lot: Lot = {
+      player: { ...player, overseas: true },
+      highBid: null,
+      minimumBidLakhs: 200,
+      endsAt: NOW + BID_TIMER_MS,
+    };
+    auction.lot = lot;
+
+    expect(bidBlockReason(auction, "asha", 200, NOW)).toBe("squad-rule");
   });
 
   it("blocks the current high bidder from raising their own bid", () => {

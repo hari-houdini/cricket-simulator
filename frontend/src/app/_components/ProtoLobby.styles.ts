@@ -13,6 +13,8 @@ export const styles = stylex.create({
     flexDirection: "column",
     gap: tokens.spaceXl,
   },
+  /** Room at the end of the page so the floating rules button never covers the last line. */
+  fabSpace: { height: "72px" },
   /** The scorebug: phase, code and share link on one strip, the way a broadcast shows the match state. */
   scorebug: {
     display: "grid",

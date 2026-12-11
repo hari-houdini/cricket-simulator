@@ -12,6 +12,11 @@ import { isOut, ownerStatus } from "../../shared/utils/auction-room";
 import { bidBlockReason, timeLeftMs } from "../../shared/utils/auction-rules";
 import { describeBidBlock } from "../../shared/utils/describe-api-error";
 import { formatLakhs } from "../../shared/utils/format-money";
+import {
+  describeSquadLock,
+  shortSquadLock,
+  squadLock,
+} from "../../shared/utils/squad-composition";
 import { styles } from "./AuctionLot.styles";
 
 /** The last seconds of a lot, when the timer turns urgent and says so in words. */
@@ -29,6 +34,8 @@ type AuctionLotProps = {
   readonly pending: boolean;
   /** Places a bid at the lot's minimum next amount. */
   readonly onBid: (amountLakhs: number) => void;
+  /** Opens the squad rules from the lock explanation, which gets focus back on close. */
+  readonly onOpenRules?: (opener: HTMLElement) => void;
 };
 
 /**
@@ -49,6 +56,7 @@ export function AuctionLot({
   now,
   pending,
   onBid,
+  onOpenRules,
 }: AuctionLotProps) {
   const lot = auction.lot;
   if (lot === null) {
@@ -69,10 +77,16 @@ export function AuctionLot({
   const leading = blockReason === "already-high-bidder";
   const off = pending || blockReason !== null;
   const player = lot.player;
+  const lock =
+    blockReason === "squad-rule" && purse
+      ? squadLock(purse.squad, player)
+      : null;
 
   let note: string;
   if (blockReason === "already-high-bidder") {
     note = "Wait for the hammer, or for a rival to bid.";
+  } else if (lock !== null && purse) {
+    note = describeSquadLock(lock, purse.squad);
   } else if (blockReason !== null) {
     note = describeBidBlock(blockReason);
   } else if (lot.highBid) {
@@ -179,22 +193,71 @@ export function AuctionLot({
             {...stylex.props(
               styles.bid,
               off && styles.bidOff,
+              lock !== null && styles.bidLocked,
               leading && styles.bidLeading,
             )}
           >
-            {leading && lot.highBid
-              ? `You lead at ${formatLakhs(lot.highBid.amountLakhs)}`
-              : `Bid ${formatLakhs(lot.minimumBidLakhs)}`}
-          </button>
-          <p
-            id="bid-note"
-            {...stylex.props(
-              styles.note,
-              blockReason === "over-purse" && styles.noteWarn,
+            {lock !== null ? (
+              <>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect
+                    x="5"
+                    y="11"
+                    width="14"
+                    height="9"
+                    rx="2.2"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M8 11V8a4 4 0 0 1 8 0v3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span>Locked · {shortSquadLock(lock)}</span>
+              </>
+            ) : leading && lot.highBid ? (
+              `You lead at ${formatLakhs(lot.highBid.amountLakhs)}`
+            ) : (
+              `Bid ${formatLakhs(lot.minimumBidLakhs)}`
             )}
-          >
-            {note}
-          </p>
+          </button>
+          {lock !== null ? (
+            <p id="bid-note" {...stylex.props(styles.why)}>
+              <strong {...stylex.props(styles.whyStrong)}>
+                Locked for you.
+              </strong>{" "}
+              {note}{" "}
+              {onOpenRules ? (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={(event) => onOpenRules(event.currentTarget)}
+                  {...stylex.props(styles.link)}
+                >
+                  See the squad rules
+                </button>
+              ) : null}
+            </p>
+          ) : (
+            <p
+              id="bid-note"
+              {...stylex.props(
+                styles.note,
+                blockReason === "over-purse" && styles.noteWarn,
+              )}
+            >
+              {note}
+            </p>
+          )}
         </div>
       )}
     </section>

@@ -28,6 +28,7 @@ function player(
     role,
     category,
     retired: false,
+    overseas: false,
     batting: 70,
     bowling: 40,
     fielding: 60,
@@ -179,5 +180,62 @@ export function roomAuction(over: Partial<Auction> = {}): Auction {
       { guestId: "dev", displayName: "Dev", purseLakhs: 10000, squad: [] },
     ],
     ...over,
+  };
+}
+
+/**
+ * Copies a player so a squad can hold several of one kind, each with its own id.
+ *
+ * @param base - The player to copy.
+ * @param count - How many copies.
+ * @param patch - Fields to change on every copy, such as `overseas`.
+ * @returns The copies, with ids `base-1`, `base-2` and so on.
+ */
+function copies(
+  base: Player,
+  count: number,
+  patch: Partial<Player> = {},
+): Player[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...base,
+    ...patch,
+    id: `${base.id}-${patch.overseas ? "os-" : ""}${patch.category ?? "x"}-${index + 1}`,
+    name: `${base.name} ${index + 1}`,
+  }));
+}
+
+/**
+ * Ravi's squad when the squad rules lock Batters: 13 bought, the 4 flex slots
+ * spent on Bowlers, and a Wicket-keeper and an All-rounder still owed. Four
+ * Indian capped, four uncapped and five overseas.
+ */
+export const lockedSquad: readonly Player[] = [
+  ...copies(tilak, 3),
+  pant,
+  ...copies(jurel, 4, { role: "bowler", category: "uncapped", basePrice: 30 }),
+  ...copies(bumrah, 4, { overseas: true }),
+  { ...axar, id: "axar-os", name: "Axar Overseas", overseas: true },
+];
+
+/**
+ * The auction with a Batter on the block while Ravi's squad is {@link lockedSquad}.
+ *
+ * @returns An auction in which the lot is locked for Ravi.
+ */
+export function lockedAuction(): Auction {
+  const base = roomAuction();
+  return {
+    ...base,
+    lot: {
+      player: tilak,
+      highBid: null,
+      minimumBidLakhs: tilak.basePrice,
+      endsAt: ROOM_NOW + 3_000,
+    },
+    purses: base.purses.map((purse) =>
+      purse.guestId === "ravi"
+        ? { ...purse, purseLakhs: 4000, squad: [...lockedSquad] }
+        : purse,
+    ),
   };
 }

@@ -14,8 +14,10 @@ import { notify } from "../../components/Notifier/Notifier";
 import { PlayoffsPanel } from "../../components/PlayoffsPanel/PlayoffsPanel";
 import { SeasonNav } from "../../components/SeasonNav/SeasonNav";
 import { SimView } from "../../components/SimView/SimView";
+import { SquadRulesButton } from "../../components/SquadRules/SquadRulesButton";
 import { LOBBY_PHASE_LABELS, MAX_OWNERS } from "../../shared/const/lobby.const";
 import type { Lobby } from "../../shared/types/lobby.types";
+import type { Player } from "../../shared/types/player.types";
 import { describeApiError } from "../../shared/utils/describe-api-error";
 import { franchiseName } from "../../shared/utils/franchise-label";
 import { LobbyNotFoundError } from "../../shared/utils/game-api.errors";
@@ -63,6 +65,32 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   const [squadSaved, setSquadSaved] = useState(false);
   // The awards wait until the viewer has watched the Final to its end, as in the production lobby.
   const [finalShown, setFinalShown] = useState(false);
+  // The rules button is reachable on every lobby screen. It shows the viewer's own squad against the rules.
+  const [rulesOpener, setRulesOpener] = useState<HTMLElement | null>(null);
+  const [mySquad, setMySquad] = useState<readonly Player[]>([]);
+  const closeRules = useCallback(() => setRulesOpener(null), []);
+  const auctionStartedNow =
+    state.status === "ready" && state.lobby.auctionStatus !== "waiting";
+
+  // After a reload the auction panel may not be mounted, so read the viewer's squad once.
+  useEffect(() => {
+    if (!auctionStartedNow || !guestId) {
+      return;
+    }
+    let cancelled = false;
+    api
+      .getAuction(code)
+      .then((auction) => {
+        const mine = auction.purses.find((purse) => purse.guestId === guestId);
+        if (!cancelled && mine) {
+          setMySquad(mine.squad);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [api, code, guestId, auctionStartedNow]);
 
   useEffect(() => {
     if (!guestId) {
@@ -198,42 +226,58 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   const pickingXi = seasonOpen && isOwner && lobby.round === 0 && !squadSaved;
   const shareUrl = `${window.location.origin}/lobby/${lobby.code}`;
 
+  const rulesButton = (
+    <>
+      <div aria-hidden="true" {...stylex.props(styles.fabSpace)} />
+      <SquadRulesButton
+        squad={mySquad}
+        opener={rulesOpener}
+        onOpen={setRulesOpener}
+        onClose={closeRules}
+      />
+    </>
+  );
+
   if (!auctionStarted) {
     return (
-      <LobbyRoom
-        lobby={lobby}
-        guestId={guestId}
-        pending={pending}
-        onClaim={(franchiseId) =>
-          void run(
-            () =>
-              api.claimFranchise({ code: lobby.code, guestId, franchiseId }),
-            {
-              done: `${franchiseName(franchiseId)} is locked`,
-              failed: "Couldn’t lock that franchise",
-            },
-          )
-        }
-        onStart={() =>
-          void run(() => api.startAuction({ code: lobby.code, guestId }), {
-            failed: "Couldn’t start the auction",
-          })
-        }
-        onJoin={(displayName) =>
-          void run(
-            () => api.joinLobby({ code: lobby.code, guestId, displayName }),
-            {
-              done: `You joined ${lobby.name}`,
-              failed: "Couldn’t join the lobby",
-            },
-          )
-        }
-      />
+      <>
+        <LobbyRoom
+          lobby={lobby}
+          guestId={guestId}
+          pending={pending}
+          onClaim={(franchiseId) =>
+            void run(
+              () =>
+                api.claimFranchise({ code: lobby.code, guestId, franchiseId }),
+              {
+                done: `${franchiseName(franchiseId)} is locked`,
+                failed: "Couldn’t lock that franchise",
+              },
+            )
+          }
+          onStart={() =>
+            void run(() => api.startAuction({ code: lobby.code, guestId }), {
+              failed: "Couldn’t start the auction",
+            })
+          }
+          onJoin={(displayName) =>
+            void run(
+              () => api.joinLobby({ code: lobby.code, guestId, displayName }),
+              {
+                done: `You joined ${lobby.name}`,
+                failed: "Couldn’t join the lobby",
+              },
+            )
+          }
+        />
+        {rulesButton}
+      </>
     );
   }
 
   return (
     <div {...stylex.props(styles.stack)}>
+      {rulesButton}
       {auctionRunning ? null : (
         <header {...stylex.props(styles.section)}>
           <h1 {...stylex.props(styles.sectionTitle)}>{lobby.name}</h1>
@@ -266,7 +310,12 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
         </header>
       )}
 
-      <ProtoAuctionPanel lobby={lobby} showHeading={auctionRunning} />
+      <ProtoAuctionPanel
+        lobby={lobby}
+        showHeading={auctionRunning}
+        onSquad={setMySquad}
+        onOpenRules={setRulesOpener}
+      />
 
       {pickingXi ? (
         <section

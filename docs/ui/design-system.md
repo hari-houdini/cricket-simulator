@@ -388,9 +388,12 @@ Layout on mobile: Card fills screen, bid buttons scroll below.
 │ ₹71.5cr Spent            │  ← Budget breakdown
 │ ₹28.5cr Remaining        │
 │                          │
-│ Max Foreign: 2/4 ✓       │  ← Roster constraints
-│ Min Bowlers: 4/5 —       │
-│ Wicket-Keeper: 1/1 ✓     │
+│ Overseas: 2/6 max ✓      │  ← Squad rules
+│ Indian capped: 3/5–6 —   │
+│ Uncapped: 2/4–5 —        │
+│ Bat 2/3 · WK 1/2 —       │
+│ AR 1/2 · Bowl 3/4 —      │
+│ Flex slots: 3 of 4 left  │
 └──────────────────────────┘
 ```
 

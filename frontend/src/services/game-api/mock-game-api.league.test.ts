@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-
-import { BID_TIMER_MS, SQUAD_SIZE } from "../../shared/const/auction.const";
 import {
   LEAGUE_MATCHES,
   LEAGUE_ROUNDS,
@@ -13,6 +11,7 @@ import { LeagueNotStartedError } from "../../shared/utils/game-api.errors";
 import { startingXiBlock } from "../../shared/utils/squad-rules";
 import { advanceMatches } from "./advance-steps.mock";
 import { createMockGameApi } from "./mock-game-api";
+import { playSoloAuction } from "./solo-auction.mock";
 
 const asha = { guestId: "asha", displayName: "Asha" };
 
@@ -64,19 +63,7 @@ type Game = Awaited<ReturnType<typeof setUpSoloLobby>>;
  * @param game - The lobby from {@link setUpSoloLobby}.
  */
 async function completeSoloAuction(game: Game) {
-  for (let lot = 0; lot < SQUAD_SIZE; lot += 1) {
-    const auction = await game.api.getAuction(game.code);
-    if (!auction.lot) {
-      break;
-    }
-    await game.api.placeBid({
-      code: game.code,
-      guestId: asha.guestId,
-      amountLakhs: auction.lot.minimumBidLakhs,
-    });
-    game.advance(BID_TIMER_MS + 1);
-  }
-  await game.api.getAuction(game.code);
+  await playSoloAuction(game.api, game.code, asha.guestId, game.advance);
 }
 
 /**

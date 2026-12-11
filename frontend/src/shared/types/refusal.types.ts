@@ -21,6 +21,8 @@ export type Refusal = z.infer<typeof refusalSchema>;
  * - `lot-closed`: the timer has already run out, so the hammer is due first.
  * - `not-an-owner`: the guest has no purse in this auction.
  * - `squad-full`: the owner already has a full squad.
+ * - `squad-rule`: buying the player on the lot would break the squad rules, so the
+ *   player is locked for this owner (`docs/adr/0011-squad-composition-rules.md`).
  * - `already-high-bidder`: the owner holds the lot already, so they cannot raise it.
  * - `not-next-step`: the amount is not the lot's minimum next bid.
  * - `over-purse`: the amount is more than the owner has left.

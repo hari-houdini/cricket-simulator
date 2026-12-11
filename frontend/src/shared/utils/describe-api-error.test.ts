@@ -130,6 +130,9 @@ describe("describeApiError", () => {
     expect(describeApiError(new BidBlockedError("squad-full"))).toContain(
       "squad is full",
     );
+    expect(describeApiError(new BidBlockedError("squad-rule"))).toContain(
+      "squad rules",
+    );
     expect(
       describeApiError(new BidBlockedError("already-high-bidder")),
     ).toContain("highest bid");

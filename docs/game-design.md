@@ -30,12 +30,25 @@ An **IPL T20 fantasy cricket game**. Guests join a lobby, each owns one IPL fran
   - Above ₹5cr: steps of ₹1cr
 - Bids are made with increment buttons only. There is no manual amount entry.
 - A player who receives no bid goes to the **unsold pool** and is not auctioned again.
-- Each owner drafts a **squad of 15 players**.
+- Each owner drafts a **squad of 15 players**, within the **squad rules** in section 4.
+- A player who would break an owner's squad rules is **locked** for that owner: the owner cannot bid on that player, and the bid button says why. Other owners can still bid. A lot that every owner is locked out of, or that draws no bid, goes to the unsold pool.
 
 ## 4. Squad and Starting XI
 
 - A squad has **15 players**. The **starting XI** is 11 of them.
-- The starting XI must include **exactly one wicket-keeper** and at least **4 bowling options** (bowlers and all-rounders). No other role minimums apply.
+- **Squad rules.** The auction enforces these while it runs, so every finished squad is legal.
+  - **Role minimums, 11 of the 15 places:** at least **3 Batters**, **2 Wicket-keepers**, **2 All-rounders** and **4 Bowlers**. The other **4 places are flex slots**, for any role, so an owner can lean into a strategy.
+  - **Overseas cap:** at most **6 overseas players**. This is a hard cap.
+  - **Indian capped players:** **5 to 6**.
+  - **Uncapped players:** **4 to 5**.
+  - The three groups partition the squad, so overseas players make up the remaining 4 to 6 places.
+- **Who counts as what.** An **overseas player** is one who is not eligible to play for India, whatever their category. An **Indian capped player** is an Indian player whose category is Marquee or Capped. An **uncapped player** is an Indian player whose category is Uncapped. Every player is in exactly one group. The player data carries an `overseas` flag (see Open Items).
+- **When a player is locked.** A player is locked for an owner if buying them would leave no legal way to finish the squad. In practice:
+  - **Flex used up:** once the owner's flex slots are used and a role's minimum is met, players of that role are locked. Every remaining place is reserved for a role still below its minimum.
+  - **Quota reached:** a seventh overseas player, a seventh Indian capped player or a sixth uncapped player is locked, and so is any player who would leave too few places to reach the Indian capped or uncapped minimum.
+  - **Squad full or purse short:** unchanged, a full squad or a purse below the next bid blocks every bid.
+- A locked player shows which rule locks them. The rules are one tap away in the lobby at any time (see `docs/ui/design-system.md`).
+- The starting XI must include **exactly one wicket-keeper** and at least **4 bowling options** (bowlers and all-rounders). No other role minimums apply in the XI. The squad rules above guarantee a legal XI exists: a squad always has at least 2 wicket-keepers, and at least 4 bowlers plus 2 all-rounders.
 - **Captain** earns fantasy points at **1.5x**. **Vice-captain** earns them at **1.25x**.
 - The starting XI **locks after the first match**. An owner who has saved no XI when the first round is played gets the strongest legal XI from their squad, which is stored and locked with the rest. A squad with no legal XI blocks the round (see Open Items).
 - Each owner gets **one free substitution per season**: one starting-XI player swapped for a squad player outside the XI. The swap is offered only after the first match.
@@ -121,7 +134,7 @@ The randomiser is seeded from lobby and match, so the outcome is the same for ev
 ## 10. Data Shapes (summary)
 
 ```
-Player    { id, name, franchise_id, role, category, retired, batting, bowling, fielding, base_price, trouble_rating }
+Player    { id, name, franchise_id, role, category, overseas, retired, batting, bowling, fielding, base_price, trouble_rating }
 Squad     { 15 x Player, starting_xi (11 ids), captain_id, vice_captain_id, purse_remaining, substitution_used }
 Lobby     { id, code, owners: [{ guest_id, franchise, squad }], phase: 'auction' | 'league' | 'playoffs' | 'complete', round: 1-18 }
 Match     { lobby_id, round, home, away, result, key_moments, man_of_the_match, fair_play_ratings }
@@ -166,7 +179,8 @@ These are not yet decided. They are listed so no one assumes an answer.
 2. **Uncapped**: the exact definition used for Emerging Player eligibility.
 3. **Emerging Player age**: the sources disagree on the cutoff. The current rule is "under 20" as the owner wrote it.
 4. **Pass action**: whether a bidder can pass without bidding, and whether a pass is a bid-skip that does not end the auction.
-5. **Purse exhaustion**: what happens if an owner cannot afford the remaining players before filling 15 slots.
+5. **Purse exhaustion and stuck squads**: what happens if an owner cannot afford the remaining players, or the players still to come cannot satisfy the squad rules, before filling 15 slots. The glossary's removal rule applies to purses today; the squad rules add a second way to get stuck.
 6. **Disconnects**: what happens to an owner who loses connection during the auction.
 7. **PWA and analytics**: whether these are MVP or future. They appear in earlier drafts but are not settled.
-8. **Legal squads (TODO)**: the auction does not require a wicket-keeper or four bowling options, so a squad can end with no legal starting XI. Until the auction guarantees one, an owner in that position blocks the round. The fallback default XI in `defaultStartingXi` (`shared/utils/default-xi.ts`) cannot cover this case. Decide the squad rule the auction must enforce.
+8. **Legal squads**: decided by the squad rules in section 4 (ADR 0011). The role minimums guarantee a legal starting XI, so a round no longer blocks on an owner with none. `defaultStartingXi` can rely on this once the rules are enforced.
+9. **Overseas data must be verified**: every player in the seed now carries `overseas`, and the auction enforces the overseas cap and the Indian capped and uncapped counts from it. The flags were tagged from memory, like the rest of the seed, so a wrong flag changes who can buy whom. Check each against a source before release. System squads (franchises with no owner) are not yet filled under the squad rules.

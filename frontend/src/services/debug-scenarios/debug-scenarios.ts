@@ -6,6 +6,7 @@ import { XI_SIZE } from "../../shared/const/squad.const";
 import { debugScenarioSchema } from "../../shared/types/debug-scenario.schema";
 import type { DebugScenario } from "../../shared/types/debug-scenario.types";
 import type { GameApi } from "../../shared/types/game-api.types";
+import { squadLock } from "../../shared/utils/squad-composition";
 import { advanceMatches, SEASON_STEPS } from "../game-api/advance-steps.mock";
 
 /** An owner a scenario seats in the lobby, besides the viewer. */
@@ -191,8 +192,8 @@ async function openLobby(
 /**
  * Plays the auction to its end. Each lot goes to the first owner who can bid
  * the minimum, the first bidder rotates so every squad fills, and the lot timer
- * is skipped. A wicket-keeper is kept for each squad's last place, so every
- * squad can make a legal XI.
+ * is skipped. The squad rules lock a player a squad cannot take, so every
+ * squad ends legal and can make a legal XI.
  *
  * @param context - The API, the viewer and the clock.
  * @param code - The lobby code.
@@ -213,17 +214,6 @@ async function runAuction(
       const start = turn % guests.length;
       const order = [...guests.slice(start), ...guests.slice(0, start)];
       for (const guestId of order) {
-        const squad =
-          auction.purses.find((purse) => purse.guestId === guestId)?.squad ??
-          [];
-        const hasKeeper = squad.some(
-          (player) => player.role === "wicket-keeper",
-        );
-        const keeperNeeded = !hasKeeper && squad.length >= SQUAD_SIZE - 1;
-        const isKeeper = auction.lot.player.role === "wicket-keeper";
-        if (isKeeper ? hasKeeper : keeperNeeded) {
-          continue;
-        }
         try {
           await api.placeBid({
             code,
@@ -352,6 +342,35 @@ async function bidMinimum(
 }
 
 /**
+ * Fills one owner's squad: they bid the minimum on every lot the squad rules
+ * leave open to them and let the rest lapse, so the squad ends legal.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param code - The lobby code.
+ * @param guestId - The owner whose squad fills.
+ * @throws {Error} When the squad is not full by the end of the pool.
+ */
+async function fillSquad(
+  context: Context,
+  code: string,
+  guestId: string,
+): Promise<void> {
+  for (let lot = 0; lot < 300; lot += 1) {
+    const auction = await context.api.getAuction(code);
+    const squad =
+      auction.purses.find((item) => item.guestId === guestId)?.squad ?? [];
+    if (squad.length >= SQUAD_SIZE) {
+      return;
+    }
+    if (auction.lot && squadLock(squad, auction.lot.player) === null) {
+      await bidMinimum(context, code, guestId);
+    }
+    await lapseLot(context, code);
+  }
+  throw new Error("The squad did not fill.");
+}
+
+/**
  * Has the bot owners take turns bidding, never twice in a row, until the next
  * minimum bid meets a condition.
  *
@@ -471,10 +490,7 @@ async function auctionSubstate(id: string, context: Context): Promise<string> {
       break;
     }
     case "auction-squad-full": {
-      for (let lot = 0; lot < SQUAD_SIZE; lot += 1) {
-        await bidMinimum(context, code, guestId);
-        await lapseLot(context, code);
-      }
+      await fillSquad(context, code, guestId);
       await bidMinimum(context, code, first.guestId);
       break;
     }

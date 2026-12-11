@@ -32,6 +32,7 @@ const BID_BLOCK_MESSAGES = {
   "lot-closed": "That player has just been sold. Bid on the next one.",
   "not-an-owner": "Join the lobby before you bid.",
   "squad-full": "Your squad is full, so you cannot bid again.",
+  "squad-rule": "This player is locked for you by the squad rules.",
   "already-high-bidder": "You already hold the highest bid on this player.",
   "not-next-step": "The bid has moved on. Bid the new amount.",
   "over-purse": "That bid is more than your purse has left.",

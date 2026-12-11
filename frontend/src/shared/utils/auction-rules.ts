@@ -5,6 +5,7 @@ import {
 } from "../const/auction.const";
 import type { Auction, Lot, SoldRecord } from "../types/auction.types";
 import type { BidBlock } from "../types/refusal.types";
+import { squadLock } from "./squad-composition";
 
 /**
  * The outcome of a lot when its timer runs out: sold to the highest bidder, or
@@ -52,7 +53,8 @@ export function minimumBidLakhs(
 
 /**
  * Decides whether a bid may be placed now. Checks run in the order a guest would
- * hit them, so the reason shown is the most useful one.
+ * hit them, so the reason shown is the most useful one. A player locked by the
+ * squad rules is refused before the amount is checked, because no amount helps.
  *
  * @param auction - The auction as it is now.
  * @param guestId - The guest placing the bid.
@@ -79,6 +81,9 @@ export function bidBlockReason(
   }
   if (purse.squad.length >= SQUAD_SIZE) {
     return "squad-full";
+  }
+  if (squadLock(purse.squad, lot.player) !== null) {
+    return "squad-rule";
   }
   if (lot.highBid?.guestId === guestId) {
     return "already-high-bidder";

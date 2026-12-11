@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 
-import { BID_TIMER_MS, SQUAD_SIZE } from "../../shared/const/auction.const";
+import { BID_TIMER_MS } from "../../shared/const/auction.const";
 import { FRANCHISE_COUNT } from "../../shared/const/league.const";
 import type { GameEvent } from "../../shared/types/game-event.types";
 import {
@@ -16,6 +16,7 @@ import {
 } from "./advance-steps.mock";
 import { createMockGameApi } from "./mock-game-api";
 import { leagueMatchId } from "./mock-league";
+import { playSoloAuction } from "./solo-auction.mock";
 
 const asha = { guestId: "asha", displayName: "Asha" };
 
@@ -67,20 +68,7 @@ async function startSoloAuction(seed: string) {
 async function finishedSoloAuction() {
   // The default seed deals a squad with a legal starting XI, which a season needs.
   const game = await startSoloAuction("league");
-  for (let lot = 0; lot < SQUAD_SIZE; lot += 1) {
-    const auction = await game.api.getAuction(game.code);
-    const current = must(
-      auction.lot,
-      "The auction closed before a full squad.",
-    );
-    await game.api.placeBid({
-      code: game.code,
-      guestId: asha.guestId,
-      amountLakhs: current.minimumBidLakhs,
-    });
-    game.tick(BID_TIMER_MS + 1);
-  }
-  await game.api.getAuction(game.code);
+  await playSoloAuction(game.api, game.code, asha.guestId, game.tick);
   return game;
 }
 

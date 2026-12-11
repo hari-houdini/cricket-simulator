@@ -9,6 +9,7 @@ const kohli = {
   role: "batter",
   category: "marquee",
   retired: false,
+  overseas: false,
   batting: 90,
   bowling: 20,
   fielding: 70,

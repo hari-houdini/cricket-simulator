@@ -28,6 +28,10 @@ export const troubleRatingSchema = number().int().min(0).max(10);
  * A player in the master pool. Money is in lakhs, so the schema holds only
  * integers and no floats.
  *
+ * `overseas` is true for a player who is not eligible to play for India, whatever
+ * the category. The squad rules cap overseas players and count Indian players by
+ * category (`docs/adr/0011-squad-composition-rules.md`).
+ *
  * Two rules are enforced beyond the field types. A current player must have a
  * franchise. A retired player keeps the franchise it last represented, so the
  * franchise is a last-known value, not proof of a current squad place. Retired
@@ -42,6 +46,7 @@ export const playerSchema = object({
   role: playerRoleSchema,
   category: playerCategorySchema,
   retired: boolean(),
+  overseas: boolean(),
   batting: ratingSchema,
   bowling: ratingSchema,
   fielding: ratingSchema,

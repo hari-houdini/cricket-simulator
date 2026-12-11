@@ -229,6 +229,7 @@ mod tests {
             role,
             category: Category::Capped,
             retired: false,
+            overseas: false,
             batting: 60,
             bowling: 60,
             fielding: 60,

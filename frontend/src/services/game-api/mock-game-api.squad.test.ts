@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BID_TIMER_MS, SQUAD_SIZE } from "../../shared/const/auction.const";
+import { SQUAD_SIZE } from "../../shared/const/auction.const";
 import { XI_SIZE } from "../../shared/const/squad.const";
 import type { Player } from "../../shared/types/player.types";
 import {
@@ -11,6 +11,7 @@ import {
 } from "../../shared/utils/game-api.errors";
 import { startingXiBlock } from "../../shared/utils/squad-rules";
 import { createMockGameApi } from "./mock-game-api";
+import { playSoloAuction } from "./solo-auction.mock";
 
 const asha = { guestId: "asha", displayName: "Asha" };
 
@@ -63,20 +64,7 @@ async function setUpSoloLobby() {
 async function completeSoloAuction(
   game: Awaited<ReturnType<typeof setUpSoloLobby>>,
 ) {
-  for (let lot = 0; lot < SQUAD_SIZE; lot += 1) {
-    const auction = await game.api.getAuction(game.code);
-    if (!auction.lot) {
-      break;
-    }
-    await game.api.placeBid({
-      code: game.code,
-      guestId: asha.guestId,
-      amountLakhs: auction.lot.minimumBidLakhs,
-    });
-    game.advance(BID_TIMER_MS + 1);
-  }
-  // One read settles the final lot and marks the auction complete.
-  await game.api.getAuction(game.code);
+  await playSoloAuction(game.api, game.code, asha.guestId, game.advance);
 }
 
 /**

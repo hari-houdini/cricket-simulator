@@ -17,5 +17,6 @@ pub mod season;
 pub mod seed;
 pub mod seed_data;
 pub mod squad;
+pub mod squad_rules;
 pub mod standings;
 pub mod system_squad;

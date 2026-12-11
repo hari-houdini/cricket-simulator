@@ -6,6 +6,7 @@ import { AuctionRoom } from "./AuctionRoom";
 import {
   axar,
   bumrah,
+  lockedAuction,
   ROOM_NOW,
   roomAuction,
   roomOwners,
@@ -280,6 +281,49 @@ export const Complete: Story = {
     ).toBeInTheDocument();
     await expect(canvas.getAllByText("Squad 1 of 15").length).toBeGreaterThan(
       0,
+    );
+  },
+};
+
+/**
+ * The Batter on the block is locked for Ravi: no flex slot is left and Batter
+ * is at its minimum. The button says so, the reason names what the places left
+ * are kept for, and the link opens the squad rules.
+ */
+export const LockedPlayer: Story = {
+  args: { auction: lockedAuction(), onOpenRules: fn() },
+  play: async ({ canvas, args }) => {
+    const bid = canvas.getByRole("button", {
+      name: /Locked · Batter slots full/,
+    });
+    await expect(bid).toHaveAttribute("aria-disabled", "true");
+    await expect(bid).toHaveAccessibleDescription(/Locked for you/);
+    await expect(
+      canvas.getByText(/kept for 1 Wicket-keeper and 1 All-rounder/),
+    ).toBeInTheDocument();
+    await userEvent.click(bid);
+    await expect(args.onBid).not.toHaveBeenCalled();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "See the squad rules" }),
+    );
+    await expect(args.onOpenRules).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** An owner's drawer shows their squad against the rules: roles, flex slots and the three zones. */
+export const OwnerDrawerRules: Story = {
+  args: { auction: lockedAuction() },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Ravi/ }));
+    const dialog = screen.getByRole("dialog", { name: "Ravi’s squad" });
+    await expect(
+      within(dialog).getByRole("heading", { name: "Roles and flex slots" }),
+    ).toBeInTheDocument();
+    await expect(dialog).toHaveTextContent("Batter3 of 3 · Locked");
+    await expect(dialog).toHaveTextContent("4 of 4 used · 0 left");
+    await expect(dialog).toHaveTextContent("Overseas 5 of at most 6 · 1 left");
+    await expect(dialog).toHaveTextContent(
+      "Indian capped4 of 5 to 6 · needs 1 more",
     );
   },
 };

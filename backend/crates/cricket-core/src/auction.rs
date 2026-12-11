@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::models::{Lakhs, Player};
 use crate::seed::{GameRng, seed_from};
 use crate::squad::{PURSE_LAKHS, SQUAD_SIZE};
+use crate::squad_rules::{self, SquadLock};
 
 /// How long each lot stays open after the last bid, in milliseconds.
 pub const BID_TIMER_MS: u64 = 5_000;
@@ -154,6 +155,9 @@ pub enum AuctionError {
     NotBidding,
     /// The owner already passed on this lot.
     AlreadyPassed,
+    /// Buying this player would break the squad rules, so the player is locked for the owner
+    /// (docs/adr/0011-squad-composition-rules.md).
+    SquadRule(SquadLock),
     /// The owner holds the high bid and cannot pass or bid against themselves.
     AlreadyLeading,
     /// The amount is not the next legal bid.
@@ -266,6 +270,9 @@ impl Auction {
             .ok_or(AuctionError::NotBidding)?;
         if lot.passed.iter().any(|id| id == guest_id) {
             return Err(AuctionError::AlreadyPassed);
+        }
+        if let Some(locked) = squad_rules::lock(&owner.squad, &lot.player) {
+            return Err(AuctionError::SquadRule(locked));
         }
         if lot
             .leader
@@ -519,6 +526,7 @@ mod tests {
             role: Role::Batter,
             category: Category::Capped,
             retired: false,
+            overseas: false,
             batting: 50,
             bowling: 0,
             fielding: 50,
@@ -721,8 +729,24 @@ mod tests {
             .map(|index| player(&format!("p{index}"), 30))
             .collect();
         let mut owners_state = Auction::new(&seats(1), pool);
-        owners_state.owners[0].squad = (0..14)
-            .map(|index| player(&format!("s{index}"), 30))
+        // 14 bought and legal: 5 Indian capped, 4 uncapped and 5 overseas, every role met.
+        let rows = [
+            (Role::Batter, false, Category::Capped, 3),
+            (Role::WicketKeeper, false, Category::Capped, 2),
+            (Role::AllRounder, false, Category::Uncapped, 2),
+            (Role::Bowler, false, Category::Uncapped, 2),
+            (Role::Bowler, true, Category::Capped, 5),
+        ];
+        owners_state.owners[0].squad = rows
+            .iter()
+            .flat_map(|&(role, overseas, category, count)| {
+                (0..count).map(move |_| Player {
+                    role,
+                    overseas,
+                    category,
+                    ..player("s", 30)
+                })
+            })
             .collect();
         owners_state.start(0);
         owners_state
@@ -732,6 +756,26 @@ mod tests {
         assert!(owners_state.is_complete());
         assert_eq!(owners_state.unsold().len(), 15);
         assert_eq!(owner(&owners_state, "guest-0").squad.len(), 15);
+    }
+
+    #[test]
+    fn a_locked_player_is_refused_at_bid_time() {
+        let mut locked = Auction::new(&seats(1), vec![player("p0", 30)]);
+        // Six overseas players is the cap, so a seventh is locked.
+        locked.owners[0].squad = (0..6)
+            .map(|_| Player {
+                overseas: true,
+                ..player("s", 30)
+            })
+            .collect();
+        locked.pool[0].overseas = true;
+        locked.start(0);
+        assert_eq!(
+            locked.place_bid("guest-0", 30, 0),
+            Err(AuctionError::SquadRule(SquadLock::GroupCap(
+                squad_rules::Group::Overseas
+            )))
+        );
     }
 
     #[test]

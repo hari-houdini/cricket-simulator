@@ -28,6 +28,7 @@ function player(id: string, base: 200 | 100 | 30 = 100): Player {
     role: "batter",
     category: base === 200 ? "marquee" : base === 100 ? "capped" : "uncapped",
     retired: false,
+    overseas: false,
     batting: 70,
     bowling: 20,
     fielding: 60,

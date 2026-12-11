@@ -28,6 +28,7 @@ function player(
     role: "batter",
     category: "capped",
     retired: false,
+    overseas: false,
     basePrice: 200,
     ...ratings,
   };

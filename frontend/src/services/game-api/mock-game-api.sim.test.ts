@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BID_TIMER_MS, SQUAD_SIZE } from "../../shared/const/auction.const";
+import { BID_TIMER_MS } from "../../shared/const/auction.const";
 import {
   LEAGUE_MATCHES,
   MATCH_INTERVAL_MS,
@@ -65,18 +65,6 @@ async function setUpTwoOwnerSeason() {
       // The first bidder alternates, so both owners fill their squads.
       const order = turn % 2 === 0 ? [asha, ravi] : [ravi, asha];
       for (const guest of order) {
-        // A keeper is kept for the last place when the owner has none, so the squad always has one.
-        const squad =
-          auction.purses.find((purse) => purse.guestId === guest.guestId)
-            ?.squad ?? [];
-        const hasKeeper = squad.some(
-          (player) => player.role === "wicket-keeper",
-        );
-        const keeperNeeded = !hasKeeper && squad.length >= SQUAD_SIZE - 1;
-        const isKeeper = auction.lot.player.role === "wicket-keeper";
-        if (isKeeper ? hasKeeper : keeperNeeded) {
-          continue;
-        }
         try {
           await api.placeBid({
             code: created.code,

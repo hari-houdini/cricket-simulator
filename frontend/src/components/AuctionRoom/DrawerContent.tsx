@@ -15,6 +15,7 @@ import {
   franchiseAbbreviation,
   franchiseName,
 } from "../../shared/utils/franchise-label";
+import { SquadProgress } from "../SquadRules/SquadProgress";
 import type { DrawerTarget } from "./AuctionDrawer.types";
 import { styles } from "./DrawerContent.styles";
 import { PlayerList, PlayerRow } from "./PlayerRow";
@@ -186,6 +187,8 @@ export function DrawerContent({
               </dd>
             </div>
           </dl>
+          <SquadProgress squad={purse.squad} />
+          <h3 {...stylex.props(styles.listHeading)}>Players and prices</h3>
           <PlayerList
             label={`${purse.displayName}’s squad`}
             empty={`${purse.displayName} has not bought anyone yet.`}

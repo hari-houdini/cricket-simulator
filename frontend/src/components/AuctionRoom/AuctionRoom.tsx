@@ -7,11 +7,11 @@ import { visuallyHidden } from "../../shared/const/visually-hidden.styles";
 import type { Auction } from "../../shared/types/auction.types";
 import type { Owner } from "../../shared/types/lobby.types";
 import type { Player } from "../../shared/types/player.types";
+import { Drawer } from "../Drawer/Drawer";
 import type { DrawerTarget } from "./AuctionDrawer.types";
 import { AuctionDone, AuctionLot } from "./AuctionLot";
 import { AuctionOwners } from "./AuctionOwners";
 import { styles } from "./AuctionRoom.styles";
-import { Drawer } from "./Drawer";
 import { DrawerContent, drawerTitle } from "./DrawerContent";
 import { ScoreTiles } from "./ScoreTiles";
 
@@ -37,6 +37,8 @@ type AuctionRoomProps = {
   readonly onNeedUpcoming: () => void;
   /** Places a bid at the lot's minimum next amount. */
   readonly onBid: (amountLakhs: number) => void;
+  /** Opens the squad rules from a locked lot. */
+  readonly onOpenRules?: (opener: HTMLElement) => void;
   /** Whether to show the lobby name above the board. Leave it off when the page already has one. */
   readonly showHeading?: boolean;
 };
@@ -63,6 +65,7 @@ export function AuctionRoom({
   upcoming,
   onNeedUpcoming,
   onBid,
+  onOpenRules,
   showHeading = true,
 }: AuctionRoomProps) {
   const [open, setOpen] = useState<{
@@ -118,6 +121,7 @@ export function AuctionRoom({
               now={now}
               pending={pending}
               onBid={onBid}
+              {...(onOpenRules ? { onOpenRules } : {})}
             />
           )}
         </div>

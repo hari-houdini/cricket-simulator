@@ -4,6 +4,14 @@ import { crossbeam, tokens } from "../../shared/const/tokens.stylex";
 
 /** The summary block above an owner's squad inside the drawer. */
 export const styles = stylex.create({
+  listHeading: {
+    margin: 0,
+    marginBlock: "18px 8px",
+    color: crossbeam.colorChalk,
+    fontFamily: crossbeam.fontDisplay,
+    fontSize: "1rem",
+    fontWeight: tokens.fontWeightBold,
+  },
   summary: {
     display: "grid",
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",

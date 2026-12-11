@@ -42,6 +42,7 @@ export const squadPlayers: readonly Player[] = ROSTER.map(
     role,
     category: "capped",
     retired: false,
+    overseas: false,
     batting: 60,
     bowling,
     fielding: 60,

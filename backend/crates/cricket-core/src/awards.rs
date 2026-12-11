@@ -561,6 +561,7 @@ mod tests {
             role: crate::models::Role::Batter,
             category,
             retired: false,
+            overseas: false,
             batting: 50,
             bowling: 50,
             fielding: 50,

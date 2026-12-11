@@ -29,6 +29,10 @@ type ProtoAuctionPanelProps = {
   readonly lobby: Lobby;
   /** Whether the room shows the lobby name as the page heading. */
   readonly showHeading: boolean;
+  /** Told the viewer's squad each time the auction is read, for the rules button. */
+  readonly onSquad: (squad: readonly Player[]) => void;
+  /** Opens the squad rules from a locked lot. */
+  readonly onOpenRules: (opener: HTMLElement) => void;
 };
 
 /**
@@ -42,11 +46,15 @@ type ProtoAuctionPanelProps = {
  *
  * @param props.lobby - The lobby whose auction is running.
  * @param props.showHeading - Whether the room shows the lobby name as the page heading.
+ * @param props.onSquad - Told the viewer's squad each time the auction is read.
+ * @param props.onOpenRules - Opens the squad rules from a locked lot.
  * @returns The auction, or a loading or error line while it loads.
  */
 export function ProtoAuctionPanel({
   lobby,
   showHeading,
+  onSquad,
+  onOpenRules,
 }: ProtoAuctionPanelProps) {
   const code = lobby.code;
   const { api, guestId } = useGuestSession();
@@ -94,6 +102,14 @@ export function ProtoAuctionPanel({
       void refresh();
     }
   }, [auction, now, refresh]);
+
+  // Tell the lobby the viewer's squad, so its rules button shows the same progress.
+  useEffect(() => {
+    const mine = auction?.purses.find((purse) => purse.guestId === guestId);
+    if (mine) {
+      onSquad(mine.squad);
+    }
+  }, [auction, guestId, onSquad]);
 
   // Once the auction is on screen, a failed read stays visible until a read succeeds.
   useConnectionNotice(auction ? loadError : null);
@@ -242,6 +258,7 @@ export function ProtoAuctionPanel({
       upcoming={pool ? remainingPlayers(pool, auction) : null}
       onNeedUpcoming={loadPool}
       onBid={(amountLakhs) => void placeBid(amountLakhs)}
+      onOpenRules={onOpenRules}
       showHeading={showHeading}
     />
   );

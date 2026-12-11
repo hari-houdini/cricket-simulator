@@ -18,6 +18,7 @@ export const bidBlockSchema = zodEnum([
   "lot-closed",
   "not-an-owner",
   "squad-full",
+  "squad-rule",
   "already-high-bidder",
   "not-next-step",
   "over-purse",
