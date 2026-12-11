@@ -192,6 +192,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   const { lobby } = state;
   const isOwner = lobby.owners.some((owner) => owner.guestId === guestId);
   const auctionStarted = lobby.auctionStatus !== "waiting";
+  const auctionRunning = lobby.auctionStatus === "running";
   const seasonOpen =
     lobby.auctionStatus === "complete" && lobby.phase !== "complete";
   const pickingXi = seasonOpen && isOwner && lobby.round === 0 && !squadSaved;
@@ -233,69 +234,39 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
 
   return (
     <div {...stylex.props(styles.stack)}>
-      <header {...stylex.props(styles.section)}>
-        <h1 {...stylex.props(styles.sectionTitle)}>{lobby.name}</h1>
-        <dl {...stylex.props(styles.scorebug)}>
-          <div {...stylex.props(styles.scoreItem)}>
-            <dt {...stylex.props(styles.scoreLabel)}>Phase</dt>
-            <dd {...stylex.props(styles.scoreValue)}>
-              {LOBBY_PHASE_LABELS[lobby.phase]}
-            </dd>
-          </div>
-          <div {...stylex.props(styles.scoreItem)}>
-            <dt {...stylex.props(styles.scoreLabel)}>Code</dt>
-            <dd {...stylex.props(styles.scoreValue)}>{lobby.code}</dd>
-          </div>
-          <div {...stylex.props(styles.scoreItem)}>
-            <dt {...stylex.props(styles.scoreLabel)}>Owners</dt>
-            <dd {...stylex.props(styles.scoreValue)}>
-              {lobby.owners.length} of {MAX_OWNERS}
-            </dd>
-          </div>
-          <div {...stylex.props(styles.scoreItem)}>
-            <dt {...stylex.props(styles.scoreLabel)}>Share</dt>
-            <dd>
-              <a href={shareUrl} {...stylex.props(styles.shareLink)}>
-                Lobby link
-              </a>
-            </dd>
-          </div>
-        </dl>
-      </header>
+      {auctionRunning ? null : (
+        <header {...stylex.props(styles.section)}>
+          <h1 {...stylex.props(styles.sectionTitle)}>{lobby.name}</h1>
+          <dl {...stylex.props(styles.scorebug)}>
+            <div {...stylex.props(styles.scoreItem)}>
+              <dt {...stylex.props(styles.scoreLabel)}>Phase</dt>
+              <dd {...stylex.props(styles.scoreValue)}>
+                {LOBBY_PHASE_LABELS[lobby.phase]}
+              </dd>
+            </div>
+            <div {...stylex.props(styles.scoreItem)}>
+              <dt {...stylex.props(styles.scoreLabel)}>Code</dt>
+              <dd {...stylex.props(styles.scoreValue)}>{lobby.code}</dd>
+            </div>
+            <div {...stylex.props(styles.scoreItem)}>
+              <dt {...stylex.props(styles.scoreLabel)}>Owners</dt>
+              <dd {...stylex.props(styles.scoreValue)}>
+                {lobby.owners.length} of {MAX_OWNERS}
+              </dd>
+            </div>
+            <div {...stylex.props(styles.scoreItem)}>
+              <dt {...stylex.props(styles.scoreLabel)}>Share</dt>
+              <dd>
+                <a href={shareUrl} {...stylex.props(styles.shareLink)}>
+                  Lobby link
+                </a>
+              </dd>
+            </div>
+          </dl>
+        </header>
+      )}
 
-      <section
-        aria-labelledby="owners-heading"
-        {...stylex.props(styles.section)}
-      >
-        <h2 id="owners-heading" {...stylex.props(styles.sectionTitle)}>
-          Owners
-        </h2>
-        <ul aria-live="polite" {...stylex.props(styles.roster)}>
-          {lobby.owners.map((owner) => (
-            <li key={owner.guestId} {...stylex.props(styles.rosterItem)}>
-              <span>
-                {owner.displayName}
-                {owner.guestId === guestId ? " (you)" : ""}
-              </span>
-              <span {...stylex.props(styles.rosterCode)}>
-                {owner.franchiseId
-                  ? franchiseName(owner.franchiseId)
-                  : "No franchise yet"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section
-        aria-labelledby="auction-heading"
-        {...stylex.props(styles.section)}
-      >
-        <h2 id="auction-heading" {...stylex.props(styles.sectionTitle)}>
-          The auction
-        </h2>
-        <ProtoAuctionPanel code={lobby.code} />
-      </section>
+      <ProtoAuctionPanel lobby={lobby} showHeading={auctionRunning} />
 
       {pickingXi ? (
         <section

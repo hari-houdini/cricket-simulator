@@ -53,8 +53,50 @@ export const DEBUG_SCENARIOS: readonly DebugScenario[] = array(
   },
   {
     id: "auction",
-    title: "Auction running",
-    description: "The auction has started and the first lot is open.",
+    title: "Auction: lot open, no bids",
+    description:
+      "The auction has started and the first lot is open with no bids.",
+  },
+  {
+    id: "auction-rival-leads",
+    title: "Auction: a rival leads",
+    description: "Another owner holds the high bid, and you can outbid them.",
+  },
+  {
+    id: "auction-you-lead",
+    title: "Auction: you lead",
+    description:
+      "You hold the high bid, so the bid button is off until someone outbids you.",
+  },
+  {
+    id: "auction-mid",
+    title: "Auction: mid-way",
+    description:
+      "Some lots are sold and some went unsold, so the bid log and unsold pool have entries. A rival leads the open lot.",
+  },
+  {
+    id: "auction-cant-afford",
+    title: "Auction: next bid is over your purse",
+    description:
+      "A rival leads and the next bid is more than you have left, so you cannot bid on this lot.",
+  },
+  {
+    id: "auction-squad-full",
+    title: "Auction: you are out, squad full",
+    description:
+      "You hold all 15 players, so you can only watch the rest of the auction.",
+  },
+  {
+    id: "auction-purse-empty",
+    title: "Auction: you are out, purse spent",
+    description:
+      "You have less than the lowest base price left, with places still open in your squad.",
+  },
+  {
+    id: "auction-complete",
+    title: "Auction: complete",
+    description:
+      "Every lot is settled and the squads are full. Nobody has named a starting XI yet.",
   },
   {
     id: "xi-picker",
@@ -242,6 +284,214 @@ async function saveLegalXi(
 }
 
 /**
+ * Opens a lobby with every owner locked in, and starts its auction.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @returns The lobby code and every owner's guest ID.
+ */
+async function startedAuction(
+  context: Context,
+): Promise<{ code: string; guests: readonly string[] }> {
+  const lobby = await openLobby(context, {
+    adminIsYou: true,
+    lockedBots: BOTS.length,
+    youLock: true,
+  });
+  await context.api.startAuction({
+    code: lobby.code,
+    guestId: context.guestId,
+  });
+  return lobby;
+}
+
+/**
+ * Reads the lot that is open now.
+ *
+ * @param api - The game API.
+ * @param code - The lobby code.
+ * @returns The auction and its open lot.
+ * @throws {Error} When no lot is open.
+ */
+async function openLot(api: GameApi, code: string) {
+  const auction = await api.getAuction(code);
+  if (!auction.lot) {
+    throw new Error("No lot is open.");
+  }
+  return { auction, lot: auction.lot };
+}
+
+/**
+ * Lets the open lot's timer run out, so the hammer falls and the next lot opens.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param code - The lobby code.
+ */
+async function lapseLot(context: Context, code: string): Promise<void> {
+  context.advance(BID_TIMER_MS + 1);
+  await context.api.getAuction(code);
+}
+
+/**
+ * Places the minimum bid on the open lot for one owner.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param code - The lobby code.
+ * @param guestId - The owner who bids.
+ */
+async function bidMinimum(
+  context: Context,
+  code: string,
+  guestId: string,
+): Promise<void> {
+  const { lot } = await openLot(context.api, code);
+  await context.api.placeBid({
+    code,
+    guestId,
+    amountLakhs: lot.minimumBidLakhs,
+  });
+}
+
+/**
+ * Has the bot owners take turns bidding, never twice in a row, until the next
+ * minimum bid meets a condition.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param code - The lobby code.
+ * @param done - Receives the next minimum bid, and returns `true` to stop.
+ * @throws {Error} When the condition is not met within the bid limit.
+ */
+async function botsRaiseUntil(
+  context: Context,
+  code: string,
+  done: (minimumLakhs: number) => boolean,
+): Promise<void> {
+  for (let turn = 0; turn < 600; turn += 1) {
+    const { lot } = await openLot(context.api, code);
+    if (done(lot.minimumBidLakhs)) {
+      return;
+    }
+    const bot = BOTS.find((seat) => seat.guestId !== lot.highBid?.guestId);
+    if (!bot) {
+      throw new Error("No bot owner can bid.");
+    }
+    await bidMinimum(context, code, bot.guestId);
+  }
+  throw new Error("The bidding did not reach the target.");
+}
+
+/**
+ * Makes the viewer win the open lot at a high price, so their purse drops to
+ * about the amount asked. The bots bid up and the viewer places the last bid.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param code - The lobby code.
+ * @param leaveLakhs - How much the viewer should have left, on the bid grid.
+ * @throws {Error} When the target cannot be reached on the bid steps.
+ */
+async function spendDownTo(
+  context: Context,
+  code: string,
+  leaveLakhs: number,
+): Promise<void> {
+  const { auction } = await openLot(context.api, code);
+  const purse =
+    auction.purses.find((item) => item.guestId === context.guestId)
+      ?.purseLakhs ?? 0;
+  const target = purse - leaveLakhs;
+  await botsRaiseUntil(context, code, (minimum) => minimum >= target);
+  await bidMinimum(context, code, context.guestId);
+  await lapseLot(context, code);
+}
+
+/**
+ * Reads how much the viewer has left.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param code - The lobby code.
+ * @returns The viewer's purse, in lakhs.
+ */
+async function viewerPurse(context: Context, code: string): Promise<number> {
+  const auction = await context.api.getAuction(code);
+  return (
+    auction.purses.find((item) => item.guestId === context.guestId)
+      ?.purseLakhs ?? 0
+  );
+}
+
+/**
+ * Builds the auction substates: who leads, who is out, and what the records hold.
+ *
+ * @param id - The substate's id.
+ * @param context - The API, the viewer and the clock.
+ * @returns The lobby code.
+ * @throws {Error} When the id is not an auction substate.
+ */
+async function auctionSubstate(id: string, context: Context): Promise<string> {
+  const { guestId } = context;
+  const first = BOTS[0];
+  if (!first) {
+    throw new Error("No bot owner.");
+  }
+  if (id === "auction-complete") {
+    const lobby = await startedAuction(context);
+    await runAuction(context, lobby.code, lobby.guests);
+    return lobby.code;
+  }
+  const { code } = await startedAuction(context);
+  switch (id) {
+    case "auction":
+      break;
+    case "auction-rival-leads":
+      await bidMinimum(context, code, first.guestId);
+      break;
+    case "auction-you-lead":
+      await bidMinimum(context, code, guestId);
+      break;
+    case "auction-mid": {
+      // A rival wins lot 1 after a short fight, lot 2 lapses, you win lot 3,
+      // lots 4 and 5 lapse, and a rival opens the bidding on lot 6.
+      await bidMinimum(context, code, first.guestId);
+      await bidMinimum(context, code, guestId);
+      await bidMinimum(context, code, first.guestId);
+      await lapseLot(context, code);
+      await lapseLot(context, code);
+      await bidMinimum(context, code, guestId);
+      await lapseLot(context, code);
+      await lapseLot(context, code);
+      await lapseLot(context, code);
+      await bidMinimum(context, code, first.guestId);
+      break;
+    }
+    case "auction-cant-afford": {
+      // Spend the viewer down to ₹3.5cr on lot 1, then let the bots push lot 2
+      // past what is left.
+      await spendDownTo(context, code, 350);
+      const purse = await viewerPurse(context, code);
+      await botsRaiseUntil(context, code, (minimum) => minimum > purse);
+      break;
+    }
+    case "auction-squad-full": {
+      for (let lot = 0; lot < SQUAD_SIZE; lot += 1) {
+        await bidMinimum(context, code, guestId);
+        await lapseLot(context, code);
+      }
+      await bidMinimum(context, code, first.guestId);
+      break;
+    }
+    case "auction-purse-empty": {
+      // Spend down to ₹4.5cr, then win a second lot for all of it.
+      await spendDownTo(context, code, 450);
+      await spendDownTo(context, code, 0);
+      await bidMinimum(context, code, first.guestId);
+      break;
+    }
+    default:
+      throw new Error(`No debug scenario named "${id}".`);
+  }
+  return code;
+}
+
+/**
  * Builds a lobby up to the auction's end and saves an XI for the owners listed.
  *
  * @param context - The API, the viewer and the clock.
@@ -325,19 +575,16 @@ export async function runDebugScenario(
         })
       ).code;
       break;
-    case "auction": {
-      const lobby = await openLobby(context, {
-        adminIsYou: true,
-        lockedBots: BOTS.length,
-        youLock: true,
-      });
-      await context.api.startAuction({
-        code: lobby.code,
-        guestId: context.guestId,
-      });
-      code = lobby.code;
+    case "auction":
+    case "auction-rival-leads":
+    case "auction-you-lead":
+    case "auction-mid":
+    case "auction-cant-afford":
+    case "auction-squad-full":
+    case "auction-purse-empty":
+    case "auction-complete":
+      code = await auctionSubstate(id, context);
       break;
-    }
     case "xi-picker":
       code = await toSeasonStart(context, "others");
       break;

@@ -44,3 +44,21 @@ export const PLAYER_POOL = {
   retired: 90,
   current: 210,
 } as const;
+
+/**
+ * Each role's name in words, so a role chip never relies on an abbreviation.
+ * Keyed by role, so a new role cannot be added without a label.
+ */
+export const PLAYER_ROLE_LABELS = {
+  batter: "Batter",
+  bowler: "Bowler",
+  "all-rounder": "All-rounder",
+  "wicket-keeper": "Wicket-keeper",
+} as const satisfies Record<(typeof PLAYER_ROLES)[number], string>;
+
+/** Each auction category's name in words. */
+export const PLAYER_CATEGORY_LABELS = {
+  marquee: "Marquee",
+  capped: "Capped",
+  uncapped: "Uncapped",
+} as const satisfies Record<(typeof PLAYER_CATEGORIES)[number], string>;

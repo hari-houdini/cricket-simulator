@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { SQUAD_SIZE } from "../../shared/const/auction.const";
+import { BASE_PRICE_LAKHS_BY_CATEGORY } from "../../shared/const/player.const";
 import { createMockGameApi } from "../game-api/mock-game-api";
 import { DEBUG_SCENARIOS, runDebugScenario } from "./debug-scenarios";
 
@@ -22,7 +24,18 @@ async function build(id: string) {
     },
   });
   const code = path.replace("/lobby/", "");
-  return { lobby: await api.getLobby(code), guestId, path };
+  return { api, code, lobby: await api.getLobby(code), guestId, path };
+}
+
+/**
+ * Runs an auction scenario and reads its auction as well.
+ *
+ * @param id - The scenario id.
+ * @returns The lobby, the auction and the viewer's guest ID.
+ */
+async function buildWithAuction(id: string) {
+  const game = await build(id);
+  return { ...game, auction: await game.api.getAuction(game.code) };
 }
 
 describe("debug scenarios", () => {
@@ -63,6 +76,58 @@ describe("debug scenarios", () => {
   it("auction: the auction is running", async () => {
     const { lobby } = await build("auction");
     expect(lobby.auctionStatus).toBe("running");
+  });
+
+  it("auction substates: a rival leads, then you lead", async () => {
+    const rival = await buildWithAuction("auction-rival-leads");
+    expect(rival.auction.lot?.highBid).not.toBeNull();
+    expect(rival.auction.lot?.highBid?.guestId).not.toBe(rival.guestId);
+    const mine = await buildWithAuction("auction-you-lead");
+    expect(mine.auction.lot?.highBid?.guestId).toBe(mine.guestId);
+  });
+
+  it("auction mid-way: sold, unsold and a filled bid log, with a rival leading", async () => {
+    const { auction, guestId } = await buildWithAuction("auction-mid");
+    expect(auction.status).toBe("running");
+    expect(auction.sold.length).toBeGreaterThanOrEqual(2);
+    expect(auction.unsold.length).toBeGreaterThanOrEqual(3);
+    expect(auction.log.length).toBeGreaterThanOrEqual(4);
+    expect(auction.lot?.highBid?.guestId).not.toBe(guestId);
+  });
+
+  it("auction cant-afford: the next bid is over your purse", async () => {
+    const { auction, guestId } = await buildWithAuction("auction-cant-afford");
+    const purse = auction.purses.find((p) => p.guestId === guestId);
+    expect(auction.status).toBe("running");
+    expect(auction.lot?.highBid?.guestId).not.toBe(guestId);
+    expect(auction.lot?.minimumBidLakhs).toBeGreaterThan(
+      purse?.purseLakhs ?? 0,
+    );
+    expect(purse?.squad.length).toBeLessThan(SQUAD_SIZE);
+  });
+
+  it("auction squad full: you hold 15 players and the auction goes on", async () => {
+    const { auction, guestId } = await buildWithAuction("auction-squad-full");
+    expect(auction.status).toBe("running");
+    expect(
+      auction.purses.find((p) => p.guestId === guestId)?.squad,
+    ).toHaveLength(SQUAD_SIZE);
+  });
+
+  it("auction purse empty: less than the lowest base price, with places open", async () => {
+    const { auction, guestId } = await buildWithAuction("auction-purse-empty");
+    const purse = auction.purses.find((p) => p.guestId === guestId);
+    expect(auction.status).toBe("running");
+    expect(purse?.purseLakhs).toBeLessThan(
+      BASE_PRICE_LAKHS_BY_CATEGORY.uncapped,
+    );
+    expect(purse?.squad.length).toBeLessThan(SQUAD_SIZE);
+  });
+
+  it("auction complete: every lot settled, with no starting XI named", async () => {
+    const { auction, lobby } = await buildWithAuction("auction-complete");
+    expect(auction.status).toBe("complete");
+    expect(lobby.auctionStatus).toBe("complete");
   });
 
   it("xi picker: the auction is over at round 0", async () => {

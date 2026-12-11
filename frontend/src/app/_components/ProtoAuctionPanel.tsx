@@ -1,16 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-
+import { AuctionRoom } from "../../components/AuctionRoom/AuctionRoom";
 import { useGuestSession } from "../../components/GuestSessionProvider/GuestSessionProvider";
 import {
   notify,
   useConnectionNotice,
 } from "../../components/Notifier/Notifier";
 import type { Auction } from "../../shared/types/auction.types";
+import type { Lobby } from "../../shared/types/lobby.types";
+import type { Player } from "../../shared/types/player.types";
+import { remainingPlayers } from "../../shared/utils/auction-room";
 import { describeApiError } from "../../shared/utils/describe-api-error";
 import { formatLakhs } from "../../shared/utils/format-money";
-import { ProtoAuctionView } from "./ProtoAuctionView";
 
 /** How often the auction is re-read, so other owners' bids appear without a reload. */
 const POLL_MS = 1000;
@@ -24,7 +26,9 @@ const WARNING_SECONDS = [5] as const;
 /** The props for {@link ProtoAuctionPanel}. */
 type ProtoAuctionPanelProps = {
   /** The lobby whose auction is running. */
-  readonly code: string;
+  readonly lobby: Lobby;
+  /** Whether the room shows the lobby name as the page heading. */
+  readonly showHeading: boolean;
 };
 
 /**
@@ -36,16 +40,23 @@ type ProtoAuctionPanelProps = {
  *
  * The logic matches the production {@link AuctionPanel}. Only the view differs.
  *
- * @param props.code - The lobby whose auction is running.
+ * @param props.lobby - The lobby whose auction is running.
+ * @param props.showHeading - Whether the room shows the lobby name as the page heading.
  * @returns The auction, or a loading or error line while it loads.
  */
-export function ProtoAuctionPanel({ code }: ProtoAuctionPanelProps) {
+export function ProtoAuctionPanel({
+  lobby,
+  showHeading,
+}: ProtoAuctionPanelProps) {
+  const code = lobby.code;
   const { api, guestId } = useGuestSession();
   const [auction, setAuction] = useState<Auction | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [announcement, setAnnouncement] = useState("");
+  const [pool, setPool] = useState<readonly Player[] | null>(null);
+  const poolRequested = useRef(false);
   const previous = useRef<{
     lotId: string | null;
     highBidderId: string | null;
@@ -176,6 +187,22 @@ export function ProtoAuctionPanel({ code }: ProtoAuctionPanelProps) {
   }, [auction, now]);
 
   /**
+   * Loads the player pool the first time the Left card opens. The pool is the
+   * seed both the mock and the Rust backend draw from, so the players still to
+   * come follow from it and agree with the count the API gives. It loads on
+   * demand to keep the seed out of the page's first download.
+   */
+  const loadPool = useCallback(() => {
+    if (poolRequested.current) {
+      return;
+    }
+    poolRequested.current = true;
+    void import("../../services/game-api/auction-pool").then((module) =>
+      setPool(module.currentPlayers()),
+    );
+  }, []);
+
+  /**
    * Places a bid at the lot's minimum next amount. On a refusal the auction is
    * read again, since the lot may already have moved on.
    *
@@ -204,13 +231,18 @@ export function ProtoAuctionPanel({ code }: ProtoAuctionPanelProps) {
   }
 
   return (
-    <ProtoAuctionView
+    <AuctionRoom
+      lobbyName={lobby.name}
+      owners={lobby.owners}
       auction={auction}
       guestId={guestId}
       now={now}
       pending={pending}
       announcement={announcement}
+      upcoming={pool ? remainingPlayers(pool, auction) : null}
+      onNeedUpcoming={loadPool}
       onBid={(amountLakhs) => void placeBid(amountLakhs)}
+      showHeading={showHeading}
     />
   );
 }
