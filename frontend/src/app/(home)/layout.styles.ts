@@ -8,16 +8,16 @@ import { crossbeam } from "../../shared/const/tokens.stylex";
  */
 export const styles = stylex.create({
   /**
-   * Fills the page below the body. Masthead and footer take their own height
-   * and main takes the rest. `overflow-x: clip` keeps the beams, which reach
+   * Fills the page below the body: `flex: 1` in the body's column stretches it to the
+   * full height, with no viewport units, which older browsers handle unevenly. Masthead and footer take their own height
+   * and main takes the rest. `overflow-x: hidden` keeps the beams, which reach
    * past the edges, from adding a sideways scroll.
    */
   shell: {
     display: "grid",
     flex: 1,
     gridTemplateRows: "auto 1fr auto",
-    minHeight: "100dvh",
-    overflowX: "clip",
+    overflowX: "hidden",
     backgroundColor: crossbeam.colorGround,
     backgroundImage: crossbeam.gradientPage,
     color: crossbeam.colorChalk,

@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { tokens } from "../shared/const/tokens.stylex";
+import { crossbeam, tokens } from "../shared/const/tokens.stylex";
 
 /**
  * Document-level styles for the root layout. Each route group styles its own
@@ -13,7 +13,15 @@ import { tokens } from "../shared/const/tokens.stylex";
  * own form controls and scrollbars match the palette.
  */
 export const styles = stylex.create({
+  /**
+   * `html` owns the canvas colour. When a page rubber-bands past its edge, the
+   * browser shows the canvas under it, so the canvas takes the darkest ground
+   * colour and the bounce never reads as a stray band. This works in every
+   * browser; `overscroll-behavior` would stop the bounce, but it is not
+   * available in older targets, so nothing depends on it.
+   */
   root: {
+    backgroundColor: crossbeam.colorGround,
     colorScheme: "dark",
     height: "100%",
   },
