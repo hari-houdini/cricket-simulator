@@ -2,12 +2,11 @@
 
 import * as stylex from "@stylexjs/stylex";
 import Link from "next/link";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ZodError } from "zod";
 import { AwardsPanel } from "../../components/AwardsPanel/AwardsPanel";
-import { Button } from "../../components/Button/Button";
 import { useGuestSession } from "../../components/GuestSessionProvider/GuestSessionProvider";
-import { Input } from "../../components/Input/Input";
+import { LobbyRoom } from "../../components/LobbyRoom/LobbyRoom";
 import { notify } from "../../components/Notifier/Notifier";
 import { PlayoffsPanel } from "../../components/PlayoffsPanel/PlayoffsPanel";
 import { SeasonNav } from "../../components/SeasonNav/SeasonNav";
@@ -18,7 +17,6 @@ import { describeApiError } from "../../shared/utils/describe-api-error";
 import { franchiseName } from "../../shared/utils/franchise-label";
 import { LobbyNotFoundError } from "../../shared/utils/game-api.errors";
 import { ProtoAuctionPanel } from "./ProtoAuctionPanel";
-import { ProtoFranchiseGrid } from "./ProtoFranchiseGrid";
 import { styles } from "./ProtoLobby.styles";
 import { ProtoSquadPanel } from "./ProtoSquadPanel";
 
@@ -59,7 +57,6 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   const { api, guestId } = useGuestSession();
   const [state, setState] = useState<ScreenState>({ status: "loading" });
   const [pending, setPending] = useState(false);
-  const [displayName, setDisplayName] = useState("");
   const [squadSaved, setSquadSaved] = useState(false);
   // The awards wait until the viewer has watched the Final to its end, as in the production lobby.
   const [finalShown, setFinalShown] = useState(false);
@@ -96,11 +93,12 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
 
   const live =
     state.status === "ready" &&
-    (state.lobby.auctionStatus === "running" ||
+    (state.lobby.auctionStatus === "waiting" ||
+      state.lobby.auctionStatus === "running" ||
       state.lobby.phase === "league" ||
       state.lobby.phase === "playoffs");
 
-  // Re-read the lobby while the auction and the season run, so every guest sees the change.
+  // Re-read the lobby while it waits, and while the auction and the season run, so every guest sees the change.
   useEffect(() => {
     if (!live) {
       return;
@@ -127,18 +125,32 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
    * screen; a refusal raises a notice and leaves the lobby where it is.
    *
    * @param action - The API call to run.
+   * @param notices - The headlines for a success and a failure, if the action has them.
    */
-  const run = useCallback(async (action: () => Promise<Lobby>) => {
-    setPending(true);
-    try {
-      const lobby = await action();
-      setState({ status: "ready", lobby });
-    } catch (caught) {
-      notify({ tone: "error", message: describeApiError(caught) });
-    } finally {
-      setPending(false);
-    }
-  }, []);
+  const run = useCallback(
+    async (
+      action: () => Promise<Lobby>,
+      notices?: { readonly done?: string; readonly failed: string },
+    ) => {
+      setPending(true);
+      try {
+        const lobby = await action();
+        setState({ status: "ready", lobby });
+        if (notices?.done) {
+          notify({ tone: "success", message: notices.done });
+        }
+      } catch (caught) {
+        notify({
+          tone: "error",
+          ...(notices ? { title: notices.failed } : {}),
+          message: describeApiError(caught),
+        });
+      } finally {
+        setPending(false);
+      }
+    },
+    [],
+  );
 
   if (state.status === "missing") {
     return (
@@ -183,18 +195,45 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
 
   const { lobby } = state;
   const isOwner = lobby.owners.some((owner) => owner.guestId === guestId);
-  const isFull = lobby.owners.length >= MAX_OWNERS;
-  const everyOwnerHasFranchise = lobby.owners.every(
-    (owner) => owner.franchiseId !== null,
-  );
   const auctionStarted = lobby.auctionStatus !== "waiting";
   const seasonOpen =
     lobby.auctionStatus === "complete" && lobby.phase !== "complete";
   const pickingXi = seasonOpen && isOwner && lobby.round === 0 && !squadSaved;
   const shareUrl = `${window.location.origin}/lobby/${lobby.code}`;
-  const ownersWithFranchise = lobby.owners.filter(
-    (owner) => owner.franchiseId !== null,
-  ).length;
+
+  if (!auctionStarted) {
+    return (
+      <LobbyRoom
+        lobby={lobby}
+        guestId={guestId}
+        pending={pending}
+        onClaim={(franchiseId) =>
+          void run(
+            () =>
+              api.claimFranchise({ code: lobby.code, guestId, franchiseId }),
+            {
+              done: `${franchiseName(franchiseId)} is locked`,
+              failed: "Couldn’t lock that franchise",
+            },
+          )
+        }
+        onStart={() =>
+          void run(() => api.startAuction({ code: lobby.code, guestId }), {
+            failed: "Couldn’t start the auction",
+          })
+        }
+        onJoin={(displayName) =>
+          void run(
+            () => api.joinLobby({ code: lobby.code, guestId, displayName }),
+            {
+              done: `You joined ${lobby.name}`,
+              failed: "Couldn’t join the lobby",
+            },
+          )
+        }
+      />
+    );
+  }
 
   return (
     <div {...stylex.props(styles.stack)}>
@@ -252,101 +291,15 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
         </ul>
       </section>
 
-      {auctionStarted ? (
-        <section
-          aria-labelledby="auction-heading"
-          {...stylex.props(styles.section)}
-        >
-          <h2 id="auction-heading" {...stylex.props(styles.sectionTitle)}>
-            The auction
-          </h2>
-          <ProtoAuctionPanel code={lobby.code} />
-        </section>
-      ) : isOwner ? (
-        <>
-          <section
-            aria-labelledby="franchises-heading"
-            {...stylex.props(styles.section)}
-          >
-            <h2 id="franchises-heading" {...stylex.props(styles.sectionTitle)}>
-              Pick your franchise
-            </h2>
-            <p {...stylex.props(styles.note)}>
-              Franchises no owner claims are run by a system squad, so every
-              season has all ten teams.
-            </p>
-            <ProtoFranchiseGrid
-              lobby={lobby}
-              guestId={guestId}
-              pending={pending}
-              onClaim={(franchiseId) =>
-                void run(() =>
-                  api.claimFranchise({
-                    code: lobby.code,
-                    guestId,
-                    franchiseId,
-                  }),
-                )
-              }
-            />
-          </section>
-
-          <section
-            aria-labelledby="start-heading"
-            {...stylex.props(styles.start)}
-          >
-            <h2 id="start-heading" {...stylex.props(styles.sectionTitle)}>
-              Start the auction
-            </h2>
-            <p {...stylex.props(styles.note)}>
-              {ownersWithFranchise} of {lobby.owners.length} owners have a
-              franchise.{" "}
-              {everyOwnerHasFranchise
-                ? "Once it starts, no one can join or change franchise."
-                : "Every owner must pick a franchise before the auction can start."}
-            </p>
-            <Button
-              size="lg"
-              disabled={pending || !everyOwnerHasFranchise}
-              onClick={() =>
-                void run(() => api.startAuction({ code: lobby.code, guestId }))
-              }
-            >
-              Start auction
-            </Button>
-          </section>
-        </>
-      ) : isFull ? (
-        <p {...stylex.props(styles.note)}>
-          This lobby is full. Every franchise already has an owner.
-        </p>
-      ) : (
-        <form
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            void run(() =>
-              api.joinLobby({ code: lobby.code, guestId, displayName }),
-            );
-          }}
-          aria-labelledby="join-heading"
-          {...stylex.props(styles.joinPanel)}
-        >
-          <h2 id="join-heading" {...stylex.props(styles.sectionTitle)}>
-            Join this lobby
-          </h2>
-          <Input
-            kind="text"
-            id="join-name"
-            label="Your name"
-            placeholder="Ravi"
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-          />
-          <Button type="submit" disabled={pending}>
-            Join lobby
-          </Button>
-        </form>
-      )}
+      <section
+        aria-labelledby="auction-heading"
+        {...stylex.props(styles.section)}
+      >
+        <h2 id="auction-heading" {...stylex.props(styles.sectionTitle)}>
+          The auction
+        </h2>
+        <ProtoAuctionPanel code={lobby.code} />
+      </section>
 
       {pickingXi ? (
         <section

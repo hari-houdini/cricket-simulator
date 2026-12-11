@@ -467,4 +467,27 @@ export const crossbeam = stylex.defineVars({
   spaceTrayTuck: "22px",
   /** The scoreboard's width. */
   widthSlab: "30rem",
+
+  /** Giallo Modena, the admin badge. 12:1 against its ink. */
+  colorGiallo: "#ffd100",
+  /** Ink on giallo. */
+  colorGialloInk: "#1c1600",
+  /** A hairline between raised surfaces. */
+  colorHairline: "rgba(255, 255, 255, 0.07)",
+  /** A recessed tile: a franchise another owner has locked. */
+  colorTileTaken: "#050b08",
+  /** A raised franchise tile. */
+  gradientTile: "linear-gradient(145deg, #15271f, #0d1915)",
+  /** The viewer's own locked franchise. */
+  gradientTileMine: "linear-gradient(145deg, #1b2008, #12150a)",
+  /** The rail's raised plate and the owner rows. */
+  shadowTile:
+    "5px 8px 16px rgba(0, 0, 0, 0.38), -3px -3px 10px rgba(140, 220, 180, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+  /** A recessed tile and the code plate. */
+  shadowTileInset:
+    "inset 3px 3px 8px rgba(0, 0, 0, 0.6), inset -2px -2px 6px rgba(140, 220, 180, 0.03)",
+  /** The lobby room's maximum width. */
+  widthRoom: "74rem",
+  /** The rail's width on wide screens. */
+  widthRail: "21.5rem",
 });
