@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Ball tracker · Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="../lobby/shared/lobby.css">
+<style>
+body { display: flex; flex-direction: column; }
+.page { flex: 1; display: grid; grid-template-rows: auto 1fr auto; width: min(100%, 1080px); margin: 0 auto; padding: 0 16px; }
+main { display: grid; place-items: center; padding: 24px 0 40px; }
+.card { width: min(100%, 34rem); padding: 28px 22px; display: grid; gap: 18px; justify-items: center; text-align: center; animation: rise .8s var(--ease-out) both; }
+.card h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); font-weight: 800; line-height: 1.12; }
+.card p.body { color: var(--chalk-2); max-width: 28rem; }
+.kind { display: inline-flex; padding: 3px 12px; border-radius: 999px; font-size: .8125rem; font-weight: 700; background: var(--gulf); color: var(--gulf-ink); }
+body[data-kind="error"] .kind { background: var(--rosso-text); color: #1f0300; }
+.actions { display: grid; gap: 10px; width: 100%; max-width: 22rem; }
+.actions .btn { text-decoration: none; width: 100%; }
+.actions [hidden] { display: none; }
+.foot { padding: 12px 0 20px; }
+.foot .demo { margin-top: 0; }
+
+:root { --ground: radial-gradient(900px 520px at 50% -8%, #1d1a2a 0%, transparent 70%), #0c0b10; }
+.track { position: relative; width: min(100%, 18rem); height: 7.5rem; }
+.pitch { position: absolute; left: 8%; right: 8%; bottom: 8px; height: 6px; border-radius: 3px; background: rgba(238,240,243,.14); }
+.dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--chalk); animation: appear .5s var(--ease-out) both; animation-delay: calc(var(--i) * 260ms + 300ms); }
+.dot.last { background: var(--rosso-text); animation: appear .5s var(--ease-out) 2.1s both, pulse 1.6s ease-in-out 2.7s 3; }
+body[data-kind="missing"] .dot.last { background: var(--gulf); }
+.q { position: absolute; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; color: var(--chalk-2); animation: appear .6s var(--ease-out) 2.6s both; }
+@keyframes appear { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .dot, .q { opacity: 1; } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the message</a>
+<div data-live role="status" class="sr-only"></div>
+<div class="page">
+<header class="mast">
+  <nav aria-label="Primary" style="display:contents"><a href="../home/index.html">IPL Cricket Simulator</a></nav>
+  <a class="leave" href="index.html">All variations</a>
+</header>
+<main id="main">
+  <section class="card glass" aria-labelledby="g-title">
+    <div class="track" aria-hidden="true"><span class="pitch"></span><span class="dot" style="left:8%;top:80%;--i:0"></span><span class="dot" style="left:18%;top:52%;--i:1"></span><span class="dot" style="left:28%;top:32%;--i:2"></span><span class="dot" style="left:40%;top:20%;--i:3"></span><span class="dot" style="left:52%;top:16%;--i:4"></span><span class="dot" style="left:64%;top:22%;--i:5"></span><span class="dot" style="left:74%;top:36%;--i:6"></span><span class="dot last" style="left:82%;top:58%"></span><span class="q" style="left:88%;top:62%">?</span></div>
+    <p class="kind"><span class="sr-only">Status: </span><span data-kind-label>Not found</span></p>
+<h1 id="g-title" data-title>Page not found</h1>
+<p class="body" data-body></p>
+<div class="actions">
+  <button type="button" class="btn btn-primary" data-retry hidden>Try again</button>
+  <a class="btn btn-primary" data-home href="../home/index.html">Back to home</a>
+</div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="demo" role="group" aria-label="Prototype controls">
+    <p>Prototype control. A real page shows one of these two states.</p>
+    <button type="button" data-demo-kind>Switch between not found and something went wrong</button>
+  </div>
+</footer>
+</div>
+<script src="shared/generic.js"></script>
+</body>
+</html>

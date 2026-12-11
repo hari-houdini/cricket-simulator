@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Dot matrix · Background prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="shared/bg.css">
+<style>
+
+.b5-dots { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,.55) 0 2px, rgba(140,220,180,.07) 2.5px 3.5px, transparent 4px); background-size: 22px 22px; -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 88%); mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 88%); }
+.b5-sweep { position: absolute; left: 0; top: 0; bottom: 0; width: 50vw; -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%, transparent); mask-image: linear-gradient(90deg, transparent, #000 50%, transparent); animation: b5-band 9s ease-in-out 1.2s 3 both; }
+.b5-lit { position: absolute; left: 0; top: 0; bottom: 0; width: 100vw; background-image: radial-gradient(circle at 50% 50%, rgba(206,220,0,.7) 0 2px, rgba(206,220,0,.12) 2.5px 4px, transparent 5px); background-size: 22px 22px; animation: b5-counter 9s ease-in-out 1.2s 3 both; }
+.b5-lit-wrap { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 88%); mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 88%); }
+.b5-edge { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(3,8,6,.5) 100%); }
+@keyframes b5-band { from { transform: translateX(-50vw); } to { transform: translateX(100vw); } }
+@keyframes b5-counter { from { transform: translateX(50vw); } to { transform: translateX(-100vw); } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the screen</a>
+<div class="bg" aria-hidden="true"><div class="b5-dots"></div><div class="b5-lit-wrap"><div class="b5-sweep"><div class="b5-lit"></div></div></div><div class="b5-edge"></div></div>
+<div class="page">
+<header class="mast"><nav aria-label="Primary"><a class="word" href="../home/index.html">IPL Cricket Simulator</a></nav><a class="leave" href="index.html">All variations</a></header>
+<main id="main" class="shell">
+<div class="bar"><div class="seg" role="group" aria-label="Preview screen"><button type="button" data-view="lobby" aria-pressed="true">Lobby</button><button type="button" data-view="auction" aria-pressed="false">Auction</button></div><button class="pause" type="button" aria-pressed="false">Pause background motion</button></div>
+<div id="app"></div>
+</main>
+<footer class="foot"><strong>Dot matrix.</strong> A scoreboard of pressed-in dimples. A band of lime light sweeps across it three times, lighting the dots it passes, then rests.</footer>
+</div>
+<script src="shared/bg.js"></script>
+</body>
+</html>

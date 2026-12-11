@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Wagon wheel · Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="../lobby/shared/lobby.css">
+<style>
+body { display: flex; flex-direction: column; }
+.page { flex: 1; display: grid; grid-template-rows: auto 1fr auto; width: min(100%, 1080px); margin: 0 auto; padding: 0 16px; }
+main { display: grid; place-items: center; padding: 24px 0 40px; }
+.card { width: min(100%, 34rem); padding: 28px 22px; display: grid; gap: 18px; justify-items: center; text-align: center; animation: rise .8s var(--ease-out) both; }
+.card h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); font-weight: 800; line-height: 1.12; }
+.card p.body { color: var(--chalk-2); max-width: 28rem; }
+.kind { display: inline-flex; padding: 3px 12px; border-radius: 999px; font-size: .8125rem; font-weight: 700; background: var(--gulf); color: var(--gulf-ink); }
+body[data-kind="error"] .kind { background: var(--rosso-text); color: #1f0300; }
+.actions { display: grid; gap: 10px; width: 100%; max-width: 22rem; }
+.actions .btn { text-decoration: none; width: 100%; }
+.actions [hidden] { display: none; }
+.foot { padding: 12px 0 20px; }
+.foot .demo { margin-top: 0; }
+
+:root { --ground: radial-gradient(900px 520px at 50% -8%, #14261f 0%, transparent 70%), #0b0e0d; }
+.wheel { position: relative; width: 9.5rem; height: 9.5rem; border-radius: 50%; background: radial-gradient(circle, #11221b 0%, #0a1511 100%); box-shadow: inset 4px 4px 12px rgba(0,0,0,.6), inset -2px -2px 6px var(--shade-light), 0 0 0 1px rgba(238,240,243,.18); }
+.spoke { position: absolute; left: 50%; top: 50%; width: 50%; height: 2px; margin-top: -1px; transform-origin: 0 50%; transform: rotate(var(--a)) scaleX(0); background: rgba(206,220,0,.7); border-radius: 2px; animation: spoke 1.1s var(--ease-out) both; animation-delay: calc(var(--i) * 140ms + 300ms); }
+.spoke.short { animation-name: spoke-short; }
+.hub { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--chalk); }
+body[data-kind="error"] .spoke { background: rgba(255,122,107,.75); }
+@keyframes spoke { to { transform: rotate(var(--a)) scaleX(var(--s, 1)); } }
+@keyframes spoke-short { to { transform: rotate(var(--a)) scaleX(.35); } }
+@media (prefers-reduced-motion: reduce) { .spoke { transform: rotate(var(--a)) scaleX(var(--s, .8)); } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the message</a>
+<div data-live role="status" class="sr-only"></div>
+<div class="page">
+<header class="mast">
+  <nav aria-label="Primary" style="display:contents"><a href="../home/index.html">IPL Cricket Simulator</a></nav>
+  <a class="leave" href="index.html">All variations</a>
+</header>
+<main id="main">
+  <section class="card glass" aria-labelledby="g-title">
+    <div class="wheel" aria-hidden="true"><span class="spoke" style="--a:-80deg;--s:0.9;--i:0"></span><span class="spoke" style="--a:-35deg;--s:0.6;--i:1"></span><span class="spoke" style="--a:10deg;--s:0.95;--i:2"></span><span class="spoke" style="--a:55deg;--s:0.5;--i:3"></span><span class="spoke" style="--a:100deg;--s:0.8;--i:4"></span><span class="spoke" style="--a:150deg;--s:0.55;--i:5"></span><span class="spoke" style="--a:200deg;--s:0.9;--i:6"></span><span class="spoke" style="--a:245deg;--s:0.65;--i:7"></span><span class="hub"></span></div>
+    <p class="kind"><span class="sr-only">Status: </span><span data-kind-label>Not found</span></p>
+<h1 id="g-title" data-title>Page not found</h1>
+<p class="body" data-body></p>
+<div class="actions">
+  <button type="button" class="btn btn-primary" data-retry hidden>Try again</button>
+  <a class="btn btn-primary" data-home href="../home/index.html">Back to home</a>
+</div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="demo" role="group" aria-label="Prototype controls">
+    <p>Prototype control. A real page shows one of these two states.</p>
+    <button type="button" data-demo-kind>Switch between not found and something went wrong</button>
+  </div>
+</footer>
+</div>
+<script src="shared/generic.js"></script>
+</body>
+</html>

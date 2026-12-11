@@ -291,9 +291,38 @@ export const crossbeam = stylex.defineVars({
   /** The faint shade behind copy that sits over the scene. */
   gradientShade:
     "radial-gradient(closest-side, rgba(7, 17, 14, 0.5), rgba(7, 17, 14, 0.28) 60%, transparent)",
-  /** The frosted card. */
+  /**
+   * The frosted card. Its two alphas scale by `--glass-k` (0 when unset, so the glass is fully transparent by default), which
+   * the dev debug panel's transparency slider writes on the root element.
+   */
   gradientCard:
-    "linear-gradient(170deg, rgba(20, 48, 38, 0.74), rgba(10, 26, 21, 0.66))",
+    "linear-gradient(170deg, rgba(20, 48, 38, calc(0.74 * var(--glass-k, 0))), rgba(10, 26, 21, calc(0.66 * var(--glass-k, 0))))",
+  /** One dimple of the dot-matrix background: a dark pit with a pale rim. */
+  gradientDot:
+    "radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.55) 0 2px, rgba(140, 220, 180, 0.07) 2.5px 3.5px, transparent 4px)",
+  /** A lit dimple, under the sweeping band of the dot-matrix background. */
+  gradientDotLit:
+    "radial-gradient(circle at 50% 50%, rgba(206, 220, 0, 0.55) 0 2px, rgba(206, 220, 0, 0.1) 2.5px 4px, transparent 5px)",
+  /** Fades the dot matrix out toward the edges of the page. */
+  maskDots: "radial-gradient(ellipse at 50% 40%, #000 25%, transparent 88%)",
+  /** Darkens the page edges over the dot matrix. */
+  gradientDotEdge:
+    "radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(3, 8, 6, 0.5) 100%)",
+  /** The field plan's lines: boundary, circle and pitch. Decorative. */
+  colorFieldLine: "rgba(238, 240, 243, 0.13)",
+  /** The field plan's creases. Decorative. */
+  colorFieldCrease: "rgba(238, 240, 243, 0.2)",
+  /** The field plan's pitch fill. Decorative. */
+  colorFieldPitch: "rgba(59, 58, 42, 0.16)",
+  /** A fielder on the field plan. Decorative. */
+  colorFieldFielder: "rgba(238, 240, 243, 0.28)",
+  /** The keeper and the bowler on the field plan. Decorative. */
+  colorFieldLead: "rgba(206, 220, 0, 0.5)",
+  /** The ball's path on the field plan. Decorative. */
+  colorFieldBall: "rgba(206, 220, 0, 0.5)",
+  /** Darkens the page edges over the field plan. */
+  gradientFieldEdge:
+    "radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(3, 8, 6, 0.5) 100%)",
   /** A raised rocker half. */
   gradientRocker: "linear-gradient(160deg, #173a2f, #0f2a22)",
   /** The submit button. */

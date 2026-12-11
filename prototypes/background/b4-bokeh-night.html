@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Bokeh night · Background prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="shared/bg.css">
+<style>
+
+.b4-glow { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: radial-gradient(ellipse at 50% 100%, rgba(255,238,214,.1), transparent 65%); }
+.b4-o { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(var(--c), .55), rgba(var(--c), .16) 50%, transparent 72%); opacity: var(--o); animation: b4-in 1.6s ease-out calc(var(--d) * 120ms) backwards, b4-drift 15s ease-in-out calc(var(--d) * 120ms) 3; }
+.b4-stand { position: absolute; left: 0; bottom: 0; width: 100%; height: 30vh; min-height: 150px; }
+.b4-w { fill: rgba(255,238,214,.95); animation: b4-twinkle 4s ease-in-out calc(var(--j) * 350ms) 6; }
+@keyframes b4-in { from { opacity: 0; } }
+@keyframes b4-drift { 0%, 100% { transform: translateY(0) scale(1); opacity: var(--o); } 50% { transform: translateY(-28px) scale(1.08); opacity: calc(var(--o) * 1.5); } }
+@keyframes b4-twinkle { 0%, 100% { opacity: .85; } 50% { opacity: .25; } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the screen</a>
+<div class="bg" aria-hidden="true"><div class="b4-glow"></div><i class="b4-o" style="left:4%;top:16%;--s:150px;--c:255,238,214;--o:0.34;--d:0s"></i><i class="b4-o" style="left:12%;top:48%;--s:90px;--c:206,220,0;--o:0.28;--d:2s"></i><i class="b4-o" style="left:7%;top:78%;--s:130px;--c:156,196,232;--o:0.26;--d:4s"></i><i class="b4-o" style="left:22%;top:10%;--s:80px;--c:156,196,232;--o:0.3;--d:6s"></i><i class="b4-o" style="left:30%;top:90%;--s:110px;--c:255,238,214;--o:0.22;--d:1s"></i><i class="b4-o" style="left:50%;top:6%;--s:70px;--c:255,238,214;--o:0.3;--d:8s"></i><i class="b4-o" style="left:62%;top:94%;--s:100px;--c:206,220,0;--o:0.22;--d:3s"></i><i class="b4-o" style="left:78%;top:8%;--s:90px;--c:156,196,232;--o:0.28;--d:5s"></i><i class="b4-o" style="left:93%;top:20%;--s:140px;--c:255,238,214;--o:0.32;--d:7s"></i><i class="b4-o" style="left:96%;top:52%;--s:100px;--c:206,220,0;--o:0.28;--d:9s"></i><i class="b4-o" style="left:91%;top:80%;--s:150px;--c:255,238,214;--o:0.28;--d:2s"></i><i class="b4-o" style="left:84%;top:64%;--s:70px;--c:255,238,214;--o:0.26;--d:10s"></i><i class="b4-o" style="left:40%;top:22%;--s:60px;--c:206,220,0;--o:0.26;--d:6s"></i><i class="b4-o" style="left:70%;top:36%;--s:80px;--c:156,196,232;--o:0.2;--d:4s"></i><svg class="b4-stand" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false"><path d="M0 220V120C180 70 420 40 720 40S1260 70 1440 120V220Z" fill="rgba(3,8,6,.72)"/><circle class="b4-w" style="--j:0" cx="60" cy="130" r="2.4"/><circle class="b4-w" style="--j:1" cx="112" cy="126" r="2.4"/><circle class="b4-w" style="--j:2" cx="164" cy="122" r="2.4"/><circle class="b4-w" style="--j:3" cx="216" cy="102" r="2.4"/><circle class="b4-w" style="--j:4" cx="268" cy="100" r="2.4"/><circle class="b4-w" style="--j:5" cx="320" cy="99" r="2.4"/><circle class="b4-w" style="--j:6" cx="372" cy="81" r="2.4"/><circle class="b4-w" style="--j:0" cx="424" cy="82" r="2.4"/><circle class="b4-w" style="--j:1" cx="476" cy="84" r="2.4"/><circle class="b4-w" style="--j:2" cx="528" cy="68" r="2.4"/><circle class="b4-w" style="--j:3" cx="580" cy="72" r="2.4"/><circle class="b4-w" style="--j:4" cx="632" cy="76" r="2.4"/><circle class="b4-w" style="--j:5" cx="684" cy="63" r="2.4"/><circle class="b4-w" style="--j:6" cx="736" cy="69" r="2.4"/><circle class="b4-w" style="--j:0" cx="788" cy="75" r="2.4"/><circle class="b4-w" style="--j:1" cx="840" cy="65" r="2.4"/><circle class="b4-w" style="--j:2" cx="892" cy="73" r="2.4"/><circle class="b4-w" style="--j:3" cx="944" cy="82" r="2.4"/><circle class="b4-w" style="--j:4" cx="996" cy="74" r="2.4"/><circle class="b4-w" style="--j:5" cx="1048" cy="85" r="2.4"/><circle class="b4-w" style="--j:6" cx="1100" cy="97" r="2.4"/><circle class="b4-w" style="--j:0" cx="1152" cy="91" r="2.4"/><circle class="b4-w" style="--j:1" cx="1204" cy="105" r="2.4"/><circle class="b4-w" style="--j:2" cx="1256" cy="119" r="2.4"/><circle class="b4-w" style="--j:3" cx="1308" cy="116" r="2.4"/><circle class="b4-w" style="--j:4" cx="1360" cy="132" r="2.4"/></svg></div>
+<div class="page">
+<header class="mast"><nav aria-label="Primary"><a class="word" href="../home/index.html">IPL Cricket Simulator</a></nav><a class="leave" href="index.html">All variations</a></header>
+<main id="main" class="shell">
+<div class="bar"><div class="seg" role="group" aria-label="Preview screen"><button type="button" data-view="lobby" aria-pressed="true">Lobby</button><button type="button" data-view="auction" aria-pressed="false">Auction</button></div><button class="pause" type="button" aria-pressed="false">Pause background motion</button></div>
+<div id="app"></div>
+</main>
+<footer class="foot"><strong>Bokeh night.</strong> Out-of-focus floodlights drift in a night sky above a grandstand roof, whose windows twinkle. Soft and quiet, it keeps the light low behind the cards.</footer>
+</div>
+<script src="shared/bg.js"></script>
+</body>
+</html>

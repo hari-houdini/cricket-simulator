@@ -3,6 +3,7 @@ import { Red_Hat_Display, Red_Hat_Text } from "next/font/google";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
+import { DotMatrix } from "../../components/AmbientBackground/DotMatrix";
 import { Notifier } from "../../components/Notifier/Notifier";
 
 import { styles } from "./layout.styles";
@@ -53,6 +54,7 @@ export default function LobbyLayout({
         redHatText.variable,
       ].join(" ")}
     >
+      <DotMatrix />
       <a href="#main" {...stylex.props(styles.skipLink)}>
         Skip to the lobby
       </a>

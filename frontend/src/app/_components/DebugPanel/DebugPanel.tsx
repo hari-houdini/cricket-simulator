@@ -34,6 +34,8 @@ export function DebugPanel() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState("");
+  const [transparency, setTransparency] = useState(100);
+  const sliderId = useId();
 
   useEffect(() => {
     /**
@@ -83,8 +85,25 @@ export function DebugPanel() {
     }
   };
 
+  /**
+   * Sets how transparent the frosted glass is. 100% (the default) leaves only the
+   * blur, 0% is the full tint. It scales the cards' tint alpha through `--glass-k`
+   * on the root, and the token's own fallback of 0 is the 100% default.
+   *
+   * @param percent - The transparency, 0 to 100.
+   */
+  const changeTransparency = (percent: number) => {
+    setTransparency(percent);
+    document.documentElement.style.setProperty(
+      "--glass-k",
+      String(1 - percent / 100),
+    );
+  };
+
   /** Clears the mock lobbies and the skipped time by reloading from the home page. */
   const reset = () => {
+    document.documentElement.style.removeProperty("--glass-k");
+    setTransparency(100);
     resetDebugClock();
     window.location.assign("/");
   };
@@ -101,6 +120,30 @@ export function DebugPanel() {
           <p {...stylex.props(styles.hint)}>
             Builds a mock lobby and opens it. You are “Ravi”. Development only.
           </p>
+          <div {...stylex.props(styles.slider)}>
+            <label htmlFor={sliderId} {...stylex.props(styles.sliderLabel)}>
+              <span>Frosted glass transparency</span>
+              <output htmlFor={sliderId} {...stylex.props(styles.sliderValue)}>
+                {transparency}%
+              </output>
+            </label>
+            <input
+              id={sliderId}
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={transparency}
+              aria-valuetext={`${transparency} percent transparent`}
+              onChange={(event) =>
+                changeTransparency(Number(event.currentTarget.value))
+              }
+              {...stylex.props(styles.range)}
+            />
+            <span {...stylex.props(styles.hint)}>
+              100% (the default) leaves only the blur. 0% is the full tint.
+            </span>
+          </div>
           <ul {...stylex.props(styles.list)}>
             {DEBUG_SCENARIOS.map((scenario) => (
               <li key={scenario.id}>

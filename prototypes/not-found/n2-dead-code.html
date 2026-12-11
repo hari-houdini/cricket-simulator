@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Dead code · Lobby prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="../lobby/shared/lobby.css">
+<style>
+body { display: flex; flex-direction: column; }
+.page { flex: 1; display: grid; grid-template-rows: auto 1fr auto; width: min(100%, 1080px); margin: 0 auto; padding: 0 16px; }
+main { display: grid; place-items: center; padding: 24px 0 40px; }
+.card { width: min(100%, 34rem); padding: 28px 22px; display: grid; gap: 18px; justify-items: center; text-align: center; animation: rise .8s var(--ease-out) both; }
+.card h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); font-weight: 800; line-height: 1.12; }
+.card p.body { color: var(--chalk-2); max-width: 28rem; }
+.tried { display: grid; gap: 4px; justify-items: center; }
+.tried .code { font-size: clamp(1.25rem, 6vw, 1.75rem); }
+.tried .plate { padding: 10px 18px; }
+.tried .plate::after { display: none; }
+.kind { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: .8125rem; font-weight: 700; background: var(--gulf); color: var(--gulf-ink); }
+body[data-kind="expired"] .kind { background: var(--giallo); color: var(--giallo-ink); }
+.actions { display: grid; gap: 10px; width: 100%; max-width: 22rem; }
+.actions .btn { text-decoration: none; width: 100%; }
+.foot { padding: 12px 0 20px; }
+.foot .demo { margin-top: 0; }
+
+:root { --ground: radial-gradient(800px 480px at 50% 0%, #1b1f27 0%, transparent 70%), #0d0f12; }
+.big { position: relative; display: inline-block; padding: 18px 26px; }
+.big .code { font-size: clamp(2.25rem, 12vw, 3.75rem); display: flex; padding-left: 0; letter-spacing: .12em; }
+.big .code span { display: inline-block; animation: dim 1.4s var(--ease-out) both; animation-delay: calc(var(--i) * 170ms + 500ms); }
+.big .strike { position: absolute; left: 10px; right: 10px; top: 50%; height: 3px; border-radius: 2px; background: var(--rosso-text); transform-origin: 0 50%; animation: draw .7s var(--ease-out) 1.7s both; }
+body[data-kind="expired"] .big .strike { background: var(--giallo); }
+.tried { display: none; }
+@keyframes dim { 0% { opacity: 1; } 40% { opacity: .9; } 55% { opacity: .35; } 70% { opacity: .8; } 100% { opacity: .3; } }
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the message</a>
+<div data-live role="status" class="sr-only"></div>
+<div class="page">
+<header class="mast">
+  <nav aria-label="Primary" style="display:contents"><a href="../home/index.html">IPL Cricket Simulator</a></nav>
+  <a class="leave" href="index.html">All variations</a>
+</header>
+<main id="main">
+  <section class="card glass" aria-labelledby="nf-title">
+    <div class="big inset" aria-hidden="true"><span class="code"><span style="--i:0">Q</span><span style="--i:1">X</span><span style="--i:2">7</span><span style="--i:3">R</span><span style="--i:4">2</span><span style="--i:5">K</span></span><span class="strike"></span></div>
+<p class="label">Code you tried</p><span class="sr-only" data-code-spoken></span>
+    <div class="tried">
+  <p class="label">Code you tried</p>
+  <div class="plate inset"><span class="code" aria-hidden="true">QX7R2K</span><span class="sr-only" data-code-spoken></span></div>
+</div>
+<p class="kind"><span class="sr-only">Status: </span><span data-kind-label>Not found</span></p>
+<h1 id="nf-title" data-title>No lobby has this code</h1>
+<p class="body" data-body></p>
+<div class="actions">
+  <a class="btn btn-primary" href="../home/index.html">Back to home</a>
+  <a class="btn" href="../home/index.html#lobby">Try another code</a>
+</div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="demo" role="group" aria-label="Prototype controls">
+    <p>Prototype control. A real page shows one of these two states.</p>
+    <button type="button" data-demo-kind>Switch between not found and expired</button>
+  </div>
+</footer>
+</div>
+<script src="shared/notfound.js"></script>
+</body>
+</html>

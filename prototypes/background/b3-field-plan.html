@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Field plan · Background prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="shared/bg.css">
+<style>
+
+.b3 { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.b3 svg { display: block; }
+.b3 .d { fill: none; stroke: rgba(238,240,243,.13); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: b3-draw 2.8s var(--ease-out) forwards; }
+.b3 .dash { stroke-dasharray: .006 .006; animation: b3-fade 2.4s ease-out 1s both; }
+.b3 .c { stroke: rgba(238,240,243,.2); animation-delay: 1.4s; }
+.b3 rect.d { fill: rgba(59,58,42,.16); }
+.b3 .f { fill: rgba(238,240,243,.28); transform-box: fill-box; transform-origin: center; animation: b3-in .9s var(--ease-out) both, b3-float 9s ease-in-out 3; animation-delay: calc(var(--i) * 110ms + 1.2s), calc(var(--i) * 110ms + 2.4s); }
+.b3 .f:nth-child(6), .b3 .f:nth-child(7) { fill: rgba(206,220,0,.5); }
+.b3 .ball { fill: none; stroke: rgba(206,220,0,.5); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .35 1; stroke-dashoffset: .35; opacity: 0; animation: b3-ball 6s ease-in-out 3.2s 3 both; }
+.b3-vig { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(3,8,6,.5) 100%); }
+@keyframes b3-draw { to { stroke-dashoffset: 0; } }
+@keyframes b3-fade { from { opacity: 0; } }
+@keyframes b3-in { from { opacity: 0; transform: scale(.2); } }
+@keyframes b3-float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(7px, -6px); } }
+@keyframes b3-ball { 0% { opacity: 0; stroke-dashoffset: .35; } 15% { opacity: 1; } 70% { opacity: 1; stroke-dashoffset: -.65; } 100% { opacity: 0; stroke-dashoffset: -.65; } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the screen</a>
+<div class="bg" aria-hidden="true"><div class="b3"><svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" focusable="false"><circle class="d l" cx="500" cy="500" r="470" pathLength="1"/><circle class="d l dash" cx="500" cy="500" r="270" pathLength="1"/><rect class="d l" x="468" y="392" width="64" height="216" rx="5" pathLength="1"/><path class="d c" d="M452 430H548M452 570H548" pathLength="1"/><path class="d c" d="M500 392V608" pathLength="1"/><circle class="f" style="--i:0" cx="500" cy="230" r="9"/><circle class="f" style="--i:1" cx="690" cy="300" r="9"/><circle class="f" style="--i:2" cx="770" cy="470" r="9"/><circle class="f" style="--i:3" cx="700" cy="650" r="9"/><circle class="f" style="--i:4" cx="540" cy="770" r="9"/><circle class="f" style="--i:5" cx="360" cy="720" r="9"/><circle class="f" style="--i:6" cx="260" cy="560" r="9"/><circle class="f" style="--i:7" cx="280" cy="370" r="9"/><circle class="f" style="--i:8" cx="420" cy="290" r="9"/><circle class="f" style="--i:9" cx="610" cy="400" r="9"/><circle class="f" style="--i:10" cx="420" cy="610" r="9"/><path class="ball" d="M500 430 C 640 380, 760 330, 880 220" pathLength="1"/></svg></div><div class="b3-vig"></div></div>
+<div class="page">
+<header class="mast"><nav aria-label="Primary"><a class="word" href="../home/index.html">IPL Cricket Simulator</a></nav><a class="leave" href="index.html">All variations</a></header>
+<main id="main" class="shell">
+<div class="bar"><div class="seg" role="group" aria-label="Preview screen"><button type="button" data-view="lobby" aria-pressed="true">Lobby</button><button type="button" data-view="auction" aria-pressed="false">Auction</button></div><button class="pause" type="button" aria-pressed="false">Pause background motion</button></div>
+<div id="app"></div>
+</main>
+<footer class="foot"><strong>Field plan.</strong> A tactical field diagram: boundary, 30-yard circle, pitch and creases draw in once. Eleven fielders drift into place, and a lime ball path flies out three times.</footer>
+</div>
+<script src="shared/bg.js"></script>
+</body>
+</html>

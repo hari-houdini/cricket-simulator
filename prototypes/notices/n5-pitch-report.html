@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notices: Pitch report · IPL Cricket Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+  <link rel="stylesheet" href="../home/shared/base.css">
+  <link rel="stylesheet" href="shared/notices.css">
+  <style>
+    .deck {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* The tray hangs under the card and slides out from behind it. */
+    .notices {
+      position: relative;
+      z-index: 1;
+      width: min(calc(100% - 2rem), 28rem);
+      margin-top: -22px;
+      display: grid;
+    }
+
+    .notice {
+      grid-area: 1 / 1;
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.875rem;
+      padding: calc(22px + 1rem) 1.125rem 1.125rem;
+      border-radius: 0 0 22px 22px;
+      background: #0a1612;
+      box-shadow:
+        inset 0 10px 14px -8px rgba(0, 0, 0, 0.55),
+        inset -1px -1px 3px rgba(140, 220, 180, 0.03),
+        4px 10px 22px -10px rgba(0, 0, 0, 0.45);
+      animation: slide-out 0.75s var(--ease-out) both;
+    }
+
+    .notice[data-state="leave"] {
+      animation: tuck 0.42s var(--ease-in-out) forwards;
+    }
+
+    @keyframes slide-out {
+      from { transform: translateY(-100%); opacity: 0.2; }
+    }
+
+    @keyframes tuck {
+      to { transform: translateY(-100%); opacity: 0; }
+    }
+
+    /* The crease: drawn out from the middle, then drawn in from both ends as time runs out. */
+    .crease {
+      position: absolute;
+      left: 1.125rem;
+      right: 1.125rem;
+      top: calc(22px + 0.375rem);
+      height: 2px;
+      border-radius: 2px;
+      background: var(--tone);
+      animation: crease-out 0.7s var(--ease-out) 0.35s backwards, crease-in calc(var(--life) - 1050ms) linear 1.05s forwards;
+    }
+
+    [data-sticky] .crease {
+      animation: crease-out 0.7s var(--ease-out) 0.35s backwards;
+    }
+
+    [data-paused="true"] .crease {
+      animation-play-state: paused;
+    }
+
+    @keyframes crease-out {
+      from { transform: scaleX(0); }
+    }
+
+    @keyframes crease-in {
+      to { transform: scaleX(0); }
+    }
+
+    /* The icon sits in a raised stud on the recessed tray. */
+    .stud {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(160deg, #173a2f, #0f2a22);
+      box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      animation: press 0.5s var(--ease-spring) 0.45s backwards;
+    }
+
+    @keyframes press {
+      from { transform: scale(0.6); opacity: 0; }
+    }
+
+    .text {
+      flex: 1;
+      display: grid;
+      gap: 0.2rem;
+      padding-top: 0.2rem;
+      min-width: 0;
+      animation: fade 0.6s var(--ease-out) 0.4s backwards;
+    }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(-6px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .notice, .notice * , .notice *::before, .notice *::after, .notice::before, .notice::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#deck">Skip to the demo</a>
+  <div class="ground" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <a class="wordmark" href="../home/index.html">IPL Cricket Simulator</a>
+    <nav aria-label="Notice variations">
+      <ul class="variations">
+        <li><a href="n1-floodlight.html">Floodlight</a></li>
+        <li><a href="n2-sightscreen.html">Sightscreen</a></li>
+        <li><a href="n3-scoreboard.html">Scoreboard</a></li>
+        <li><a href="n4-boundary-rope.html">Boundary rope</a></li>
+        <li><a href="n5-pitch-report.html" aria-current="page">Pitch report</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="deck" id="deck" tabindex="-1" aria-labelledby="deck-title">
+      <h1 id="deck-title">Pitch report</h1>
+      <p>The notice slides out from under the card you are using, as a recessed tray. Best when the message belongs to that card, such as a wrong lobby code.</p>
+      <ul class="triggers">
+          <li><button class="trigger" type="button" data-tone="failed" data-show="failed">Join with a wrong code</button></li>
+          <li><button class="trigger" type="button" data-tone="warning" data-show="warning">Last franchise left</button></li>
+          <li><button class="trigger" type="button" data-tone="info" data-show="info">Auction countdown</button></li>
+          <li><button class="trigger" type="button" data-tone="success" data-show="success">Join a lobby</button></li>
+      </ul>
+      <p class="deck-note">Failures stay until you dismiss them. Other notices leave after a few seconds, and wait while you hover over or focus them. Escape dismisses the notice you are on.</p>
+    </section>
+    <section class="notices" aria-label="Notifications" data-notices data-max="1" data-order="bottom" data-leave="420"></section>
+  </main>
+
+  <footer>Prototype: nothing is sent anywhere.</footer>
+
+  
+  <p class="visually-hidden" role="status" data-live="polite"></p>
+  <p class="visually-hidden" role="alert" data-live="assertive"></p>
+
+  <template id="notice-template">
+    <div class="notice">
+      <span class="crease" aria-hidden="true"></span>
+      <span class="stud" aria-hidden="true"><span class="n-icon"></span></span>
+      <div class="text">
+        <p class="n-title" data-title></p>
+        <p class="n-body" data-body></p>
+      </div>
+      <button class="n-close" type="button" data-dismiss></button>
+    </div>
+  </template>
+
+  <script src="shared/notices.js" defer></script>
+</body>
+</html>

@@ -14,6 +14,9 @@ export const styles = stylex.create({
    * past the edges, from adding a sideways scroll.
    */
   shell: {
+    // A stacking context, so the background layer at z-index -1 stays above the
+    // shell's own colour and below its content.
+    isolation: "isolate",
     display: "grid",
     flex: 1,
     gridTemplateRows: "auto 1fr auto",

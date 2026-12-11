@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPL Cricket Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+  <link rel="stylesheet" href="shared/base.css">
+  <link rel="stylesheet" href="shared/crossbeam.css">
+</head>
+<body data-lobby data-mode="create" data-phase="">
+  <a class="skip-link" href="#lobby">Skip to the lobby forms</a>
+
+  <div class="scene" aria-hidden="true" data-spotlights>
+    <div class="ground"><div class="pitch"></div>
+<span class="fielder" data-role="keeper" style="--i:0;--cx:0;--cy:-0.33;--jx:0;--jy:-0.33"></span>
+<span class="fielder" style="--i:1;--cx:0.09;--cy:-0.34;--jx:0.1;--jy:-0.34"></span>
+<span class="fielder" style="--i:2;--cx:0.16;--cy:-0.31;--jx:0.62;--jy:-0.62"></span>
+<span class="fielder" style="--i:3;--cx:0.23;--cy:-0.27;--jx:0.82;--jy:-0.08"></span>
+<span class="fielder" style="--i:4;--cx:0.33;--cy:-0.16;--jx:0.7;--jy:0.42"></span>
+<span class="fielder" style="--i:5;--cx:-0.12;--cy:-0.2;--jx:-0.82;--jy:-0.18"></span>
+<span class="fielder" style="--i:6;--cx:0.13;--cy:-0.11;--jx:0.3;--jy:0.84"></span>
+<span class="fielder" style="--i:7;--cx:0.24;--cy:0.38;--jx:-0.3;--jy:0.84"></span>
+<span class="fielder" style="--i:8;--cx:-0.24;--cy:0.38;--jx:-0.74;--jy:0.34"></span>
+<span class="fielder" style="--i:9;--cx:-0.6;--cy:-0.62;--jx:-0.56;--jy:-0.68"></span>
+<span class="fielder" data-role="bowler" style="--i:10;--cx:0.04;--cy:0.3;--jx:0.04;--jy:0.3"></span>
+</div>
+    <div class="pool" data-pool></div>
+    <div class="rig rig--l" data-rig><div class="cone-wrap"><div class="cone"></div></div><div class="lamp"><span class="bulb" style="--i:0"></span><span class="bulb" style="--i:2"></span><span class="bulb" style="--i:4"></span><span class="bulb" style="--i:6"></span><span class="bulb" style="--i:8"></span><span class="bulb" style="--i:10"></span><span class="bulb" style="--i:1"></span><span class="bulb" style="--i:3"></span><span class="bulb" style="--i:5"></span><span class="bulb" style="--i:7"></span><span class="bulb" style="--i:9"></span><span class="bulb" style="--i:11"></span></div></div>
+    <div class="rig rig--r" data-rig><div class="cone-wrap"><div class="cone"></div></div><div class="lamp"><span class="bulb" style="--i:0"></span><span class="bulb" style="--i:2"></span><span class="bulb" style="--i:4"></span><span class="bulb" style="--i:6"></span><span class="bulb" style="--i:8"></span><span class="bulb" style="--i:10"></span><span class="bulb" style="--i:1"></span><span class="bulb" style="--i:3"></span><span class="bulb" style="--i:5"></span><span class="bulb" style="--i:7"></span><span class="bulb" style="--i:9"></span><span class="bulb" style="--i:11"></span></div></div>
+  </div>
+
+  <header class="masthead">
+    <a class="wordmark" href="index.html">IPL Cricket Simulator</a>
+  </header>
+
+  <main id="main">
+    <div class="intro shade" data-pool-floor>
+      <h1>Set your field. Run your franchise.</h1>
+    </div>
+    <p class="lede shade" data-pool-floor>Start a lobby for your friends, or join one with its code. Each owner bids for 15 players from a ₹100cr purse, picks a starting XI and plays out a full season.</p>
+    <section class="card" id="lobby" tabindex="-1" aria-label="Lobby">
+        <div class="rocker" role="tablist" aria-label="Create or join a lobby">
+          <button type="button" role="tab" id="tab-create" data-mode="create" aria-controls="panel-create" aria-selected="true">Create lobby</button>
+          <button type="button" role="tab" id="tab-join" data-mode="join" aria-controls="panel-join" aria-selected="false" tabindex="-1">Join lobby</button>
+        </div>
+        <div class="panels">
+          <div role="tabpanel" id="panel-create" data-mode="create" data-state="active" aria-labelledby="tab-create">
+            <form data-form="create" novalidate aria-labelledby="create-title">
+              <div class="form-head">
+                <h2 id="create-title">Create a lobby</h2>
+                <p>Both fields are required.</p>
+              </div>
+              <div class="field">
+                <label for="c-lobby">Lobby name</label>
+                <input id="c-lobby" name="lobbyName" type="text" maxlength="30" autocomplete="off" required aria-describedby="c-lobby-hint c-lobby-error" placeholder="Sunday League">
+                <p class="field-hint" id="c-lobby-hint">The other owners see this name.</p>
+                <p class="field-error" id="c-lobby-error"></p>
+              </div>
+              <div class="field">
+                <label for="c-name">Your name</label>
+                <input id="c-name" name="displayName" type="text" maxlength="20" autocomplete="nickname" required aria-describedby="c-name-error" placeholder="Asha">
+                <p class="field-error" id="c-name-error"></p>
+              </div>
+              <button class="submit" type="submit"><span data-label>Create lobby</span></button>
+              <p class="switch-line">Have a code? <button type="button" class="text-button" data-switch-to="join">Join a lobby</button></p>
+            </form>
+          </div>
+          <div role="tabpanel" id="panel-join" data-mode="join" data-state="idle" aria-labelledby="tab-join" hidden>
+            <form data-form="join" novalidate aria-labelledby="join-title">
+              <div class="form-head">
+                <h2 id="join-title">Join a lobby</h2>
+                <p>Both fields are required.</p>
+              </div>
+              <div class="field">
+                <label for="j-code">Lobby code</label>
+                <input id="j-code" name="code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="j-code-hint j-code-error" placeholder="ABC123">
+                <p class="field-hint" id="j-code-hint">Six letters or numbers, from the owner who created the lobby.</p>
+                <p class="field-error" id="j-code-error"></p>
+              </div>
+              <div class="field">
+                <label for="j-name">Your name</label>
+                <input id="j-name" name="displayName" type="text" maxlength="20" autocomplete="nickname" required aria-describedby="j-name-error" placeholder="Ravi">
+                <p class="field-error" id="j-name-error"></p>
+              </div>
+              <button class="submit" type="submit"><span data-label>Join lobby</span></button>
+              <p class="switch-line">Starting fresh? <button type="button" class="text-button" data-switch-to="create">Create a lobby</button></p>
+            </form>
+          </div>
+        </div>
+        <p class="status" role="status" data-status></p>
+      </section>
+    <p class="caption" aria-hidden="true"><span class="names"><span data-for="create">Attacking field: three slips and a gully</span><span data-for="join">Spread field: everyone on the rope</span></span></p>
+  </main>
+
+  <footer>
+    <ol class="season" aria-label="How a season runs">
+      <li>Auction</li>
+      <li>League</li>
+      <li>Playoffs</li>
+      <li>Awards</li>
+    </ol>
+  </footer>
+
+  <script src="shared/lobby-forms.js" defer></script>
+  <script src="shared/spotlights.js" defer></script>
+</body>
+</html>

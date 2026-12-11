@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Red_Hat_Display, Red_Hat_Text } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { DotMatrix } from "../../components/AmbientBackground/DotMatrix";
 import { Notifier } from "../../components/Notifier/Notifier";
 
 import { styles } from "./layout.styles";
@@ -42,6 +43,7 @@ export default function HomeLayout({
         redHatText.variable,
       ].join(" ")}
     >
+      <DotMatrix />
       {children}
       <Notifier />
     </div>

@@ -1,0 +1,661 @@
+/*
+  Crossbeam: the home page.
+  An embossed ground sits under a green frosted card. Two floodlight banks hang on
+  side brackets, below the masthead and above the headline, and their beams follow
+  the visitor (spotlights.js). Text never sits on a lamp, and the beams never wash
+  out copy: the intro carries its own shade, and the light pool stops at the ground.
+*/
+
+:root {
+  --ground: #07110e;
+  --turf: #0d2019;
+  --accent: var(--lime);
+  --accent-ink: var(--lime-ink);
+  --accent-text: var(--lime);
+  --focus: var(--lime);
+  --chalk-2: #c2cdc7;          /* 7.5:1 or better even where both beams cross behind it */
+  --font-display: "Red Hat Display", system-ui, sans-serif;
+  --font-body: "Red Hat Text", system-ui, sans-serif;
+  --beam: 0.1;
+  --leave-ms: 340;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: radial-gradient(90% 70% at 50% 55%, var(--turf) 0%, transparent 70%), var(--ground);
+}
+
+/* ---------- Masthead and footer ---------- */
+.masthead {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  min-height: 4.25rem;
+  padding: 0 clamp(1rem, 4vw, 3rem);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+footer {
+  position: relative;
+  z-index: 2;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(5, 12, 10, 0.7);
+}
+
+.season {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.season li {
+  font-family: var(--font-display);
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--chalk-2);
+  counter-increment: step;
+}
+
+.season li::before {
+  content: "0" counter(step);
+  font-weight: 400;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  color: var(--chalk-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Scene ---------- */
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+}
+
+.ground {
+  position: absolute;
+  left: 50%;
+  top: 58vh;
+  width: min(150vw, 60rem, 110vh);
+  translate: -50% -50%;
+  container-type: size;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 6.25%, transparent 6.25% 12.5%),
+    radial-gradient(circle at 40% 35%, #11352a, #0a241c 70%);
+  box-shadow:
+    10px 14px 36px rgba(0, 0, 0, 0.32),
+    -8px -8px 24px rgba(120, 200, 160, 0.02);
+  animation: ground-in 1.6s var(--ease-out) 0.1s backwards;
+}
+
+@keyframes ground-in {
+  from { opacity: 0; transform: scale(0.92) rotate(-8deg); }
+}
+
+.ground::before,
+.ground::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+
+.ground::before {
+  inset: 3.5%;
+  border: 2px solid rgba(238, 240, 243, 0.16);
+  box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.18);
+}
+
+.ground::after {
+  inset: 24%;
+  border: 1.5px dashed rgba(238, 240, 243, 0.2);
+  animation: ring-turn 120s linear infinite;
+}
+
+@keyframes ring-turn {
+  to { transform: rotate(360deg); }
+}
+
+.pitch {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7%;
+  height: 26%;
+  translate: -50% -50%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3b3a2a, #2f2f22);
+  box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.pitch::before,
+.pitch::after {
+  content: "";
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  height: 1.5px;
+  background: rgba(238, 240, 243, 0.55);
+}
+
+.pitch::before { top: 12%; }
+.pitch::after { bottom: 12%; }
+
+/* Eleven fielders. Coordinates run -1..1 from the centre of the ground. */
+.fielder {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(8px, 2.2cqw);
+  height: max(8px, 2.2cqw);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #cfd6d2 70%);
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.35);
+  --x: var(--cx);
+  --y: var(--cy);
+  transform: translate(calc(var(--x) * 50cqw - 50%), calc(var(--y) * 50cqh - 50%));
+  transition: transform 1.15s cubic-bezier(0.5, 0, 0.15, 1);
+  transition-delay: calc(var(--i) * 45ms);
+  animation: fielder-in 0.8s var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 60ms + 600ms);
+}
+
+.fielder[data-role] {
+  background: radial-gradient(circle at 35% 30%, #fff, var(--lime) 70%);
+}
+
+body[data-mode="join"] .fielder {
+  --x: var(--jx);
+  --y: var(--jy);
+}
+
+@keyframes fielder-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+}
+
+/* ---------- Floodlight rigs ---------- */
+/* A rig is a zero-size point at the lamp face. spotlights.js writes --aim in degrees. */
+.rig {
+  position: absolute;
+  left: var(--rx);
+  top: var(--ry);
+  width: 0;
+  height: 0;
+  --bulb: 10px;
+}
+
+.rig--l { --rx: 6vw; --ry: 8.5rem; }
+.rig--r { --rx: 94vw; --ry: 8.5rem; --lamp-delay: 750ms; }
+
+.lamp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+  rotate: calc(var(--aim, 0) * 0.3deg);
+  display: grid;
+  grid-template-columns: repeat(6, var(--bulb));
+  gap: calc(var(--bulb) * 0.66);
+  padding: var(--bulb) calc(var(--bulb) * 1.33);
+  border-radius: 14px;
+  background: linear-gradient(160deg, #23262c, #15171b);
+  box-shadow:
+    4px 6px 14px rgba(0, 0, 0, 0.3),
+    -3px -3px 8px rgba(255, 255, 255, 0.02),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Side bracket to the edge of the screen, so nothing crosses the masthead. */
+.lamp::before {
+  content: "";
+  position: absolute;
+  top: 40%;
+  width: 14vw;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1d2026, #2c3037);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.rig--l .lamp::before { right: 100%; }
+.rig--r .lamp::before { left: 100%; transform: scaleX(-1); }
+
+.bulb {
+  width: var(--bulb);
+  height: var(--bulb);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fffaf2 0 30%, #ffe2b8 70%);
+  box-shadow: 0 0 6px rgba(255, 238, 214, 0.95), 0 0 16px rgba(255, 238, 214, 0.45);
+  animation: bulb-on 0.22s steps(2, jump-none) backwards;
+  animation-delay: calc(var(--i) * 65ms + var(--lamp-delay, 400ms));
+}
+
+@keyframes bulb-on {
+  from {
+    background: #2b2e35;
+    box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.7), inset -1px -1px 1px rgba(255, 255, 255, 0.05);
+  }
+}
+
+body[data-phase="success"] .bulb {
+  animation: bulb-flare 1.2s var(--ease-out);
+  animation-delay: calc(var(--i) * 30ms);
+}
+
+@keyframes bulb-flare {
+  30% { background: radial-gradient(circle at 40% 35%, #fff 0 25%, var(--lime) 75%); }
+}
+
+/* The beam. Blur sits on the wrapper so the clipped shape gets soft edges. */
+.cone-wrap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 64rem;
+  height: 115vh;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  transform: rotate(calc(var(--aim, 0) * 1deg));
+  filter: blur(22px);
+}
+
+.cone {
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(46% 0, 54% 0, 84% 100%, 16% 100%);
+  background: linear-gradient(to bottom,
+    rgba(255, 238, 214, var(--beam)) 0%,
+    rgba(255, 238, 214, calc(var(--beam) * 0.35)) 45%,
+    rgba(255, 238, 214, 0) 88%);
+  transform-origin: 50% 0;
+  animation:
+    cone-rise 1.6s var(--ease-out) 1.1s backwards,
+    cone-breathe 9s ease-in-out 3s infinite alternate;
+}
+
+.rig--r .cone { animation-delay: 1.4s, 3s; }
+
+@keyframes cone-rise {
+  from { opacity: 0; transform: scaleY(0.55); }
+}
+
+@keyframes cone-breathe {
+  to { opacity: 0.8; }
+}
+
+/* The pool where the beams land. spotlights.js keeps it on the ground, below the intro. */
+.pool {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30rem;
+  height: 18.6rem;
+  margin: -9.3rem 0 0 -15rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 244, 226, 0.1), rgba(255, 244, 226, 0.035) 55%, transparent);
+  will-change: transform;
+  animation: pool-in 1.4s var(--ease-out) 1.2s backwards;
+}
+
+@keyframes pool-in {
+  from { opacity: 0; }
+}
+
+body[data-phase="success"] .pool {
+  animation: pool-flash 1.1s var(--ease-out);
+}
+
+@keyframes pool-flash {
+  30% { filter: brightness(2); }
+}
+
+/* ---------- Layout ---------- */
+main {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 1.5rem;
+  padding: 5.5rem 1rem 3rem;
+}
+
+/* Copy over the scene carries its own shade, so a beam passing behind it never
+   lifts the background enough to cost contrast. */
+.shade {
+  position: relative;
+  isolation: isolate;
+}
+
+.shade::before {
+  content: "";
+  position: absolute;
+  inset: -3rem -5rem;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(7, 17, 14, 0.5), rgba(7, 17, 14, 0.28) 60%, transparent);
+}
+
+.intro {
+  max-width: 40rem;
+  text-align: center;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.75rem, 1.05rem + 2.8vw, 3.375rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  animation: rise 1s var(--ease-out) 0.3s backwards;
+}
+
+.lede {
+  max-width: 32rem;
+  text-align: center;
+  color: var(--chalk-2);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+  animation: rise 1s var(--ease-out) 0.45s backwards;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+/* ---------- Glass card ---------- */
+.card {
+  position: relative;
+  width: min(100%, 27rem);
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.125rem, 4vw, 2rem);
+  border-radius: 26px;
+  background: linear-gradient(170deg, rgba(20, 48, 38, 0.74), rgba(10, 26, 21, 0.66));
+  border: 1px solid rgba(206, 255, 230, 0.09);
+  box-shadow:
+    0 18px 40px -24px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  backdrop-filter: blur(22px) saturate(130%);
+  animation: card-in 1.1s var(--ease-out) 0.5s backwards;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.98); }
+}
+
+/* Rocker switch: the chosen half presses in. */
+.rocker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 16px;
+  background: #08130f;
+  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.3), inset -1px -1px 2px rgba(255, 255, 255, 0.02);
+}
+
+.rocker [role="tab"] {
+  font-family: var(--font-display);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #173a2f, #0f2a22);
+  color: var(--chalk-2);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  box-shadow:
+    2px 3px 6px rgba(0, 0, 0, 0.28),
+    -1px -1px 3px rgba(140, 220, 180, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: box-shadow 0.3s ease-in-out, background-color 0.3s ease-in-out, color 0.3s ease-in-out, transform 0.3s var(--ease-out);
+}
+
+.rocker [role="tab"]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1f3a31;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.6);
+  transition: background-color 0.3s ease-in-out;
+}
+
+.rocker [role="tab"][aria-selected="true"] {
+  background: #0a1a15;
+  color: var(--chalk);
+  font-weight: 700;
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.35),
+    inset -1px -1px 3px rgba(140, 220, 180, 0.025);
+}
+
+.rocker [role="tab"][aria-selected="true"]::before {
+  background: var(--lime);
+}
+
+@media (hover: hover) {
+  .rocker [role="tab"][aria-selected="false"]:hover { color: var(--chalk); }
+}
+
+/* ---------- Panels ---------- */
+[role="tabpanel"][data-state="active"] {
+  animation: panel-in 0.6s var(--ease-out) 0.12s backwards;
+}
+
+[role="tabpanel"][data-state="leaving"] {
+  animation: panel-out 0.32s var(--ease-in-out) forwards;
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(12px); filter: blur(8px); }
+}
+
+@keyframes panel-out {
+  to { opacity: 0; transform: translateY(-8px); filter: blur(6px); }
+}
+
+/* ---------- Form ---------- */
+form {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.form-head {
+  display: grid;
+  gap: 0.2rem;
+}
+
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+}
+
+.form-head p {
+  font-size: 0.875rem;
+  color: var(--chalk-2);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: #08140f;
+  font-size: 1rem;
+  font-weight: 500;
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.32),
+    inset -1px -1px 3px rgba(140, 220, 180, 0.025);
+  transition: border-color 0.3s ease-in-out;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.field input[name="code"] {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.submit {
+  font-family: var(--font-display);
+  position: relative;
+  overflow: hidden;
+  min-height: 54px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #dbe81f, var(--lime));
+  color: var(--lime-ink);
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow:
+    2px 4px 10px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease-in-out;
+}
+
+.submit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+
+@media (hover: hover) {
+  .submit:hover { transform: translateY(-2px); }
+  .submit:hover::after { animation: sheen 0.9s var(--ease-out); }
+}
+
+.submit:active {
+  transform: translateY(1px) scale(0.99);
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.22);
+}
+
+.submit[aria-disabled="true"]::after {
+  animation: sheen 1.1s ease-in-out infinite;
+}
+
+@keyframes sheen {
+  to { transform: translateX(120%); }
+}
+
+.switch-line {
+  text-align: center;
+}
+
+.status {
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: rgba(206, 220, 0, 0.08);
+  border: 1px solid rgba(206, 220, 0, 0.3);
+  font-size: 0.875rem;
+  animation: rise 0.5s var(--ease-out);
+}
+
+/* Field description under the card. It sits on its own shade for the same reason as the intro. */
+.caption {
+  position: relative;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(7, 17, 14, 0.5);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--chalk-2);
+}
+
+.caption::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+
+.caption .names { display: grid; }
+.caption .names span { grid-area: 1 / 1; transition: opacity 0.5s ease-in-out; }
+
+body:not([data-mode="join"]) .caption [data-for="join"],
+body[data-mode="join"] .caption [data-for="create"] {
+  opacity: 0;
+}
+
+/* ---------- Tablet: lamps tuck in a little ---------- */
+@media (max-width: 64rem) {
+  .rig { --bulb: 8px; }
+  .rig--l { --rx: 7vw; --ry: 7.75rem; }
+  .rig--r { --rx: 93vw; --ry: 7.75rem; }
+}
+
+/* ---------- Phones: keep the form in the first screen ---------- */
+@media (max-width: 40rem) {
+  .masthead { min-height: 3.25rem; }
+  .ground { top: 62vh; width: 165vw; }
+  main { padding-top: 0.75rem; gap: 1rem; }
+  .shade::before { inset: -1.25rem -1rem; }
+  /* No room for lamp bodies: the beams come in from either side, below the headline. */
+  .lamp { display: none; }
+  .rig--l { --rx: -1rem; --ry: 34vh; }
+  .rig--r { --rx: calc(100vw + 1rem); --ry: 34vh; }
+  .pool { width: 18rem; height: 11.2rem; margin: -5.6rem 0 0 -9rem; }
+  .card { gap: 1.125rem; border-radius: 22px; }
+  form { gap: 0.95rem; }
+  h2 { font-size: 1.1875rem; }
+  .field input { min-height: 48px; }
+  .submit { min-height: 52px; }
+  /* Supporting copy moves below the card; it is not interactive, so focus order is unchanged. */
+  .lede { order: 3; }
+  .caption { order: 4; }
+}

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Hammer · Auction prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="../lobby/shared/lobby.css">
+<link rel="stylesheet" href="shared/auction.css">
+<style>
+
+:root { --accent: var(--papaya); --ground: linear-gradient(180deg, #0f1114, #0a0c0e); }
+.a1-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.lot { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kick kick" "who timer" "figures figures" "act act"; }
+.timer { width: 92px; height: 92px; justify-content: center; }
+.timer .ring { display: block; width: 92px; height: 92px; }
+.timer .bar { display: none; }
+.timer .secs { position: absolute; left: 0; top: 50%; width: 92px; transform: translateY(-50%); font-size: 2.25rem; }
+.owners { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.o { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "abbr purse" "main main" "squad squad"; }
+.o-abbr { width: 44px; height: 44px; }
+.o-purse { align-self: start; }
+.a1-more { display: grid; gap: 12px; }
+@media (min-width: 960px) {
+  .a1-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "lot stats" "lot owners" "more owners"; align-items: start; }
+  .a1-lot { grid-area: lot; } .a1-stats { grid-area: stats; } .a1-owners { grid-area: owners; } .a1-more { grid-area: more; }
+  .lot { padding: 28px; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the auction</a>
+<div class="sr-only" role="status" aria-live="polite" data-live></div>
+<div class="sr-only" role="alert" data-alert></div>
+<div class="page-shell">
+<header class="mast page" style="padding-bottom:0">
+  <nav aria-label="Primary" style="display:contents"><a href="../home/index.html">IPL Cricket Simulator</a></nav>
+  <a class="leave" href="index.html">All variations</a>
+</header>
+<main id="main" class="page a1">
+<header class="head"><p class="kicker">Auction</p><h1 data-slot="lobby">Sunday League</h1></header>
+<div class="a1-grid">
+  <div class="a1-lot" data-slot="lot"></div>
+  <section class="a1-stats" aria-labelledby="h-prog"><h2 id="h-prog" class="sr-only">Auction progress</h2><dl class="stats" data-slot="status"></dl></section>
+  <section class="a1-owners" aria-labelledby="h-owners"><h2 id="h-owners" class="section-title">Owners</h2><ul class="owners" data-slot="owners" style="margin-top:12px"></ul></section>
+  <section class="a1-more" aria-label="Bid log and unsold pool"><div class="triggers"><button type="button" class="btn" data-open="log" aria-expanded="false" aria-controls="drawer-log"><span>Bid log</span><span class="trig-end"><span class="count-pill" data-count="log">0</span><svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><button type="button" class="btn" data-open="unsold" aria-expanded="false" aria-controls="drawer-unsold"><span>Unsold pool</span><span class="trig-end"><span class="count-pill" data-count="unsold">0</span><svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></div>
+<section class="drawer glass" id="drawer-log" data-drawer="log" data-mode="inline" role="region" aria-labelledby="h-log" hidden>
+  <div class="drawer-head"><h2 id="h-log" tabindex="-1">Bid log</h2><button type="button" class="btn" data-close>Close</button></div>
+  <ol class="list" data-list="log" tabindex="0" aria-label="Bids, newest first"></ol>
+</section>
+<section class="drawer glass" id="drawer-unsold" data-drawer="unsold" data-mode="inline" role="region" aria-labelledby="h-unsold" hidden>
+  <div class="drawer-head"><h2 id="h-unsold" tabindex="-1">Unsold pool</h2><button type="button" class="btn" data-close>Close</button></div>
+  <ol class="list" data-list="unsold" tabindex="0" aria-label="Players who went unsold"></ol>
+</section>
+  </section>
+</div>
+<footer class="foot">
+  <div class="demo" role="group" aria-label="Prototype controls">
+    <p>Prototype controls. Jump to any state of the auction. The real timer is 5 seconds.</p>
+    <label>State <select data-scenario><option value="live">Live auction (rivals bid, timer runs)</option><option value="open">Lot open, no bids yet</option><option value="rival">A rival leads, you can outbid</option><option value="leading">You lead the bidding</option><option value="cant-afford">Next bid is over your purse</option><option value="squad-full">You are out: squad full</option><option value="purse-empty">You are out: purse spent</option><option value="sold">Hammer fell: sold</option><option value="unsold">Hammer fell: unsold</option><option value="complete">Auction complete</option></select></label>
+    <button type="button" data-rival>Rival bids</button>
+    <button type="button" data-pause aria-pressed="false">Pause timer</button>
+  </div>
+</footer>
+</main>
+</div>
+<script src="shared/auction.js"></script>
+</body>
+</html>

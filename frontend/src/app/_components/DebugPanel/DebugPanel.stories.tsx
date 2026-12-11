@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor } from "storybook/test";
 
 import { DEBUG_SCENARIOS } from "../../../services/debug-scenarios/debug-scenarios";
 import { DebugPanel } from "./DebugPanel";
@@ -53,5 +53,26 @@ export const JumpsToAState: Story = {
         "Opened “Team picker”.",
       ),
     );
+  },
+};
+
+/** The slider starts at 100% (blur only) and writes the glass scale to the root. */
+export const GlassTransparency: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Debug" }));
+    const slider = canvas.getByRole("slider", {
+      name: /Frosted glass transparency/,
+    });
+    await expect(slider).toHaveValue("100");
+    fireEvent.change(slider, { target: { value: "60" } });
+    await expect(
+      document.documentElement.style.getPropertyValue("--glass-k"),
+    ).toBe("0.4");
+    await expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "60 percent transparent",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Close" }));
+    document.documentElement.style.removeProperty("--glass-k");
   },
 };

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notice variations · IPL Cricket Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+  <link rel="stylesheet" href="../home/shared/base.css">
+  <link rel="stylesheet" href="shared/notices.css">
+  <style>
+    .list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .list a {
+      display: grid;
+      gap: 0.2rem;
+      padding: 0.875rem 1rem;
+      border-radius: 14px;
+      background: rgba(8, 19, 15, 0.6);
+      box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.3);
+      text-decoration: none;
+      transition: background-color 0.3s ease-in-out;
+    }
+    .list .name { font-family: var(--font-display); font-weight: 700; }
+    .list .desc { font-size: 0.875rem; color: var(--chalk-2); }
+    @media (hover: hover) { .list a:hover { background-color: rgba(23, 58, 47, 0.7); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the list</a>
+  <div class="ground" aria-hidden="true"></div>
+  <header class="masthead">
+    <a class="wordmark" href="../home/index.html">IPL Cricket Simulator</a>
+  </header>
+  <main id="main">
+    <section class="deck" aria-labelledby="title">
+      <h1 id="title">Five ways to say what happened</h1>
+      <p>Failed, warning, info and success notices on the Crossbeam home page. Each page has the same four examples, starting with joining a lobby with a wrong code.</p>
+      <ul class="list">
+      <li><a href="n1-floodlight.html"><span class="name">Floodlight</span><span class="desc">Frosted toasts drop in at the top of the screen. A ring around each icon counts down the time left, like a floodlight bank dimming.</span></a></li>
+      <li><a href="n2-sightscreen.html"><span class="name">Sightscreen</span><span class="desc">One full-width band rolls down under the masthead, like a sightscreen moving into place. A new notice rolls the old one away.</span></a></li>
+      <li><a href="n3-scoreboard.html"><span class="name">Scoreboard</span><span class="desc">A raised slab rises at the bottom of the screen. Its tone flap turns over and the headline clicks in letter by letter, like a manual scoreboard.</span></a></li>
+      <li><a href="n4-boundary-rope.html"><span class="name">Boundary rope</span><span class="desc">Cards stack at the bottom right. A rope is laid around each one, then reeled in as its time runs out.</span></a></li>
+      <li><a href="n5-pitch-report.html"><span class="name">Pitch report</span><span class="desc">The notice slides out from under the card you are using, as a recessed tray. Best when the message belongs to that card, such as a wrong lobby code.</span></a></li>
+      </ul>
+    </section>
+  </main>
+  <footer>Prototype: nothing is sent anywhere.</footer>
+</body>
+</html>

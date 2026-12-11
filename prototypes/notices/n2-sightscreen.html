@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notices: Sightscreen · IPL Cricket Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+  <link rel="stylesheet" href="../home/shared/base.css">
+  <link rel="stylesheet" href="shared/notices.css">
+  <style>
+    .notices {
+      position: fixed;
+      top: 4.25rem;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: grid;
+    }
+
+    .notice {
+      grid-area: 1 / 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--glass);
+      border-block: 1px solid var(--glass-edge);
+      box-shadow: 0 18px 32px -22px rgba(0, 0, 0, 0.55);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      backdrop-filter: blur(20px) saturate(140%);
+      animation: roll-down 0.7s var(--ease-out) both;
+    }
+
+    .notice[data-state="leave"] {
+      z-index: -1;
+      animation: roll-up 0.45s var(--ease-in-out) forwards;
+    }
+
+    @keyframes roll-down {
+      from { clip-path: inset(0 0 100% 0); }
+      to { clip-path: inset(0 0 0 0); }
+    }
+
+    @keyframes roll-up {
+      from { clip-path: inset(0 0 0 0); }
+      to { clip-path: inset(0 0 100% 0); opacity: 0.4; }
+    }
+
+    /* The tone line draws across the top, then a band of light passes once. */
+    .notice::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 2px;
+      background: var(--tone);
+      transform-origin: 0 50%;
+      animation: draw 0.9s var(--ease-out) 0.2s backwards;
+    }
+
+    .notice::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.07) 50%, transparent 65%);
+      transform: translateX(-100%);
+      animation: sweep 1.4s var(--ease-out) 0.35s;
+      pointer-events: none;
+    }
+
+    @keyframes draw {
+      from { transform: scaleX(0); }
+    }
+
+    @keyframes sweep {
+      to { transform: translateX(100%); }
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      width: min(100%, 60rem);
+      margin-inline: auto;
+      padding: 0.875rem clamp(1rem, 4vw, 3rem);
+      animation: settle 0.7s var(--ease-out) 0.15s backwards;
+    }
+
+    @keyframes settle {
+      from { opacity: 0; transform: translateY(-10px); }
+    }
+
+    .text {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 0.75rem;
+      row-gap: 0.15rem;
+      min-width: 0;
+    }
+
+    .n-life {
+      position: absolute;
+      inset: auto 0 0;
+      height: 2px;
+      background: var(--tone);
+      opacity: 0.55;
+      transform-origin: 0 50%;
+      animation: drain var(--life) linear forwards;
+    }
+
+    @media (max-width: 40rem) {
+      .notices { top: 3.5rem; }
+      .row { align-items: flex-start; }
+      .n-icon { margin-top: 0.1rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .notice, .notice * , .notice *::before, .notice *::after, .notice::before, .notice::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#deck">Skip to the demo</a>
+  <div class="ground" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <a class="wordmark" href="../home/index.html">IPL Cricket Simulator</a>
+    <nav aria-label="Notice variations">
+      <ul class="variations">
+        <li><a href="n1-floodlight.html">Floodlight</a></li>
+        <li><a href="n2-sightscreen.html" aria-current="page">Sightscreen</a></li>
+        <li><a href="n3-scoreboard.html">Scoreboard</a></li>
+        <li><a href="n4-boundary-rope.html">Boundary rope</a></li>
+        <li><a href="n5-pitch-report.html">Pitch report</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="deck" id="deck" tabindex="-1" aria-labelledby="deck-title">
+      <h1 id="deck-title">Sightscreen</h1>
+      <p>One full-width band rolls down under the masthead, like a sightscreen moving into place. A new notice rolls the old one away.</p>
+      <ul class="triggers">
+          <li><button class="trigger" type="button" data-tone="failed" data-show="failed">Join with a wrong code</button></li>
+          <li><button class="trigger" type="button" data-tone="warning" data-show="warning">Last franchise left</button></li>
+          <li><button class="trigger" type="button" data-tone="info" data-show="info">Auction countdown</button></li>
+          <li><button class="trigger" type="button" data-tone="success" data-show="success">Join a lobby</button></li>
+      </ul>
+      <p class="deck-note">Failures stay until you dismiss them. Other notices leave after a few seconds, and wait while you hover over or focus them. Escape dismisses the notice you are on.</p>
+    </section>
+    
+  </main>
+
+  <footer>Prototype: nothing is sent anywhere.</footer>
+
+  <section class="notices" aria-label="Notifications" data-notices data-max="1" data-order="top" data-leave="450"></section>
+  <p class="visually-hidden" role="status" data-live="polite"></p>
+  <p class="visually-hidden" role="alert" data-live="assertive"></p>
+
+  <template id="notice-template">
+    <div class="notice">
+      <div class="row">
+        <span class="n-icon" aria-hidden="true"></span>
+        <div class="text">
+          <p class="n-title" data-title></p>
+          <p class="n-body" data-body></p>
+        </div>
+        <button class="n-close" type="button" data-dismiss></button>
+      </div>
+      <span class="n-life" aria-hidden="true"></span>
+    </div>
+  </template>
+
+  <script src="shared/notices.js" defer></script>
+</body>
+</html>

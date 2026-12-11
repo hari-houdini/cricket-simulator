@@ -1,0 +1,281 @@
+/*
+  Shared styles for the five notice prototypes: the tone palette, the icons,
+  the Crossbeam backdrop and the demo deck. Each variation styles its own notice.
+
+  Tones borrow from motorsport liveries, as the home page does:
+  failed  = Ferrari rosso corsa (lifted for text on dark: 5.1:1 on the notice glass)
+  warning = McLaren papaya (7.1:1)
+  info    = Gulf powder blue (10.4:1)
+  success = AMR lime (12.0:1)
+  Each tone also has its own icon shape, so colour is never the only signal.
+*/
+:root {
+  --ground: #07110e;
+  --turf: #0d2019;
+  --chalk-2: #c2cdc7;
+  --accent: var(--lime);
+  --accent-ink: var(--lime-ink);
+  --focus: var(--lime);
+  --font-display: "Red Hat Display", system-ui, sans-serif;
+  --font-body: "Red Hat Text", system-ui, sans-serif;
+  --glass: rgba(16, 36, 29, 0.8);
+  --glass-edge: rgba(206, 255, 230, 0.1);
+  --well: #08130f;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);  /* a long settle, no overshoot */
+  --icon-failed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9 9l6 6M15 9l-6 6'/%3E%3C/svg%3E");
+  --icon-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 2.8 19.5h18.4Z'/%3E%3Cpath d='M12 10v4M12 17h.01'/%3E%3C/svg%3E");
+  --icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E");
+  --icon-success: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l2.7 2.7L16 9.5'/%3E%3C/svg%3E");
+  --icon-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E");
+}
+
+[data-tone="failed"]  { --tone: var(--rosso-text); --tone-fill: var(--rosso);   --tone-ink: #ffffff;           --icon: var(--icon-failed); }
+[data-tone="warning"] { --tone: var(--papaya);     --tone-fill: var(--papaya);  --tone-ink: var(--papaya-ink); --icon: var(--icon-warning); }
+[data-tone="info"]    { --tone: var(--gulf-blue);  --tone-fill: var(--gulf-blue); --tone-ink: var(--gulf-blue-ink); --icon: var(--icon-info); }
+[data-tone="success"] { --tone: var(--lime);       --tone-fill: var(--lime);    --tone-ink: var(--lime-ink);   --icon: var(--icon-success); }
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: radial-gradient(90% 70% at 50% 60%, var(--turf) 0%, transparent 70%), var(--ground);
+}
+
+/* The ground, as on the home page, so notices are judged over the real backdrop. */
+.ground {
+  position: fixed;
+  left: 50%;
+  top: 62vh;
+  z-index: 0;
+  width: min(150vw, 56rem, 105vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 6.25%, transparent 6.25% 12.5%),
+    radial-gradient(circle at 40% 35%, #11352a, #0a241c 70%);
+  box-shadow: 10px 14px 36px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+}
+
+.ground::before {
+  content: "";
+  position: absolute;
+  inset: 3.5%;
+  border: 2px solid rgba(238, 240, 243, 0.14);
+  border-radius: 50%;
+}
+
+.masthead {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.25rem;
+  padding: 0 clamp(1rem, 4vw, 3rem);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.variations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.variations a {
+  display: inline-block;
+  padding: 0.5rem 0.125rem;
+  color: var(--chalk-2);
+  text-underline-offset: 0.3em;
+  text-decoration-color: transparent;
+  transition: color 0.3s ease-in-out, text-decoration-color 0.3s ease-in-out;
+}
+
+.variations a[aria-current="page"] {
+  color: var(--chalk);
+  text-decoration-color: var(--lime);
+  text-decoration-thickness: 2px;
+}
+
+@media (hover: hover) {
+  .variations a:hover { color: var(--chalk); }
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: clamp(2rem, 8vh, 5rem) 1rem 3rem;
+}
+
+/* The demo deck: a frosted card with one button per tone. */
+.deck {
+  width: min(100%, 30rem);
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border-radius: 26px;
+  background: linear-gradient(170deg, rgba(20, 48, 38, 0.74), rgba(10, 26, 21, 0.66));
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  backdrop-filter: blur(22px) saturate(130%);
+}
+
+.deck h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.deck > p {
+  color: var(--chalk-2);
+  text-wrap: pretty;
+}
+
+.triggers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #173a2f, #0f2a22);
+  color: var(--chalk);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-align: left;
+  box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease-in-out;
+}
+
+.trigger::before {
+  content: "";
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: var(--tone);
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+@media (hover: hover) {
+  .trigger:hover { transform: translateY(-1px); }
+}
+
+.trigger:active {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.deck-note {
+  font-size: 0.8125rem;
+  color: var(--chalk-2);
+}
+
+footer {
+  position: relative;
+  z-index: 2;
+  padding: 1.25rem clamp(1rem, 4vw, 3rem) 1.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(5, 12, 10, 0.7);
+  font-size: 0.8125rem;
+  color: var(--chalk-2);
+}
+
+/* ---------- Shared notice parts ---------- */
+.n-icon {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  background: var(--tone);
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.n-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--chalk);
+}
+
+.n-body {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--chalk-2);
+  text-wrap: pretty;
+}
+
+/* Dismiss: 44px target, a drawn cross. */
+.n-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--chalk-2);
+  transition: color 0.3s ease-in-out, background-color 0.3s ease-in-out;
+}
+
+.n-close::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  -webkit-mask: var(--icon-close) center / contain no-repeat;
+  mask: var(--icon-close) center / contain no-repeat;
+}
+
+@media (hover: hover) {
+  .n-close:hover { color: var(--chalk); background: rgba(255, 255, 255, 0.05); }
+}
+
+/* The life bar drains over the notice's lifetime and pauses with the timer. */
+@keyframes drain {
+  to { transform: scaleX(0); }
+}
+
+[data-notices] [data-paused="true"] .n-life,
+[data-notices] [data-paused="true"] .n-life-target {
+  animation-play-state: paused;
+}
+
+[data-sticky] .n-life {
+  display: none;
+}

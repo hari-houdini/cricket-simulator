@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Mowing lines · Background prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="shared/bg.css">
+<style>
+
+.b2-stripes { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.b2-stripes i { position: absolute; left: -96px; top: 0; bottom: 0; width: calc(100% + 192px); background: repeating-linear-gradient(90deg, rgba(120,200,160,.045) 0 48px, transparent 48px 96px); animation: b2-drift 14s linear 3 both; }
+.b2-ring { position: absolute; left: 50%; top: 44%; border-radius: 50%; border: 2px solid rgba(238,240,243,.1); animation: b2-breathe 12s ease-in-out 3; }
+.b2-c30 { --s: min(104vw, 940px); width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-style: dashed; border-color: rgba(238,240,243,.13); }
+.b2-in { --s: min(56vw, 500px); width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-color: rgba(238,240,243,.07); }
+.b2-rope { --s: min(176vw, 1500px); width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-width: 4px; border-color: rgba(238,240,243,.07); animation-delay: -4s; }
+.b2-ping { --s: min(104vw, 940px); width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-color: rgba(206,220,0,.4); opacity: 0; animation: b2-ping 7s ease-out 1.2s 3 both; }
+.b2-pitch { position: absolute; left: 50%; top: 44%; width: min(7vw, 56px); height: min(30vw, 240px); margin: calc(min(30vw, 240px) / -2) 0 0 calc(min(7vw, 56px) / -2); border-radius: 4px; background: linear-gradient(180deg, rgba(59,58,42,.28), rgba(47,47,34,.28)); }
+.b2-pitch::before, .b2-pitch::after { content: ""; position: absolute; left: -20%; right: -20%; height: 2px; background: rgba(238,240,243,.18); }
+.b2-pitch::before { top: 12%; } .b2-pitch::after { bottom: 12%; }
+.b2-vig { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: radial-gradient(ellipse at 50% 44%, transparent 35%, rgba(3,8,6,.55) 100%); }
+@keyframes b2-drift { from { transform: translateX(0); } to { transform: translateX(96px); } }
+@keyframes b2-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes b2-ping { 0% { opacity: .55; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.15); } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the screen</a>
+<div class="bg" aria-hidden="true"><div class="b2-stripes"><i></i></div><div class="b2-ring b2-rope"></div><div class="b2-ring b2-c30"></div><div class="b2-ring b2-in"></div><div class="b2-pitch"></div><div class="b2-ring b2-ping"></div><div class="b2-vig"></div></div>
+<div class="page">
+<header class="mast"><nav aria-label="Primary"><a class="word" href="../home/index.html">IPL Cricket Simulator</a></nav><a class="leave" href="index.html">All variations</a></header>
+<main id="main" class="shell">
+<div class="bar"><div class="seg" role="group" aria-label="Preview screen"><button type="button" data-view="lobby" aria-pressed="true">Lobby</button><button type="button" data-view="auction" aria-pressed="false">Auction</button></div><button class="pause" type="button" aria-pressed="false">Pause background motion</button></div>
+<div id="app"></div>
+</main>
+<footer class="foot"><strong>Mowing lines.</strong> Mown stripes drift across the ground under a dashed 30-yard circle and a boundary rope. A ring spreads out from the centre like a ripple.</footer>
+</div>
+<script src="shared/bg.js"></script>
+</body>
+</html>

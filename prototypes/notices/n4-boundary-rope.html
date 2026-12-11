@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notices: Boundary rope · IPL Cricket Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+  <link rel="stylesheet" href="../home/shared/base.css">
+  <link rel="stylesheet" href="shared/notices.css">
+  <style>
+    .notices {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 10;
+      width: min(calc(100vw - 1.5rem), 24rem);
+      display: grid;
+      gap: 0.625rem;
+    }
+
+    .notice {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+      padding: 1rem 1rem 1rem 1.125rem;
+      border-radius: 18px;
+      background: var(--glass);
+      box-shadow: 0 16px 30px -20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      backdrop-filter: blur(18px) saturate(140%);
+      animation: slide-in 0.7s var(--ease-spring) both;
+    }
+
+    .notice[data-state="leave"] {
+      animation: slide-out 0.38s var(--ease-in-out) forwards;
+    }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateX(110%); }
+    }
+
+    @keyframes slide-out {
+      to { opacity: 0; transform: translateX(60%); }
+    }
+
+    .n-icon {
+      margin-top: 0.05rem;
+    }
+
+    .text {
+      flex: 1;
+      display: grid;
+      gap: 0.2rem;
+      min-width: 0;
+    }
+
+    /* The rope: a track, and a tone line laid around the card, then reeled in. */
+    .rope {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .rope rect {
+      fill: none;
+      stroke-width: 1.5;
+    }
+
+    .rope .track {
+      stroke: rgba(206, 255, 230, 0.1);
+    }
+
+    .rope .line {
+      stroke: var(--tone);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 100 100;
+      stroke-dashoffset: 0;
+      animation: lay 0.9s var(--ease-out) 0.15s backwards, reel calc(var(--life) - 1050ms) linear 1.05s forwards;
+    }
+
+    [data-sticky] .rope .line {
+      animation: lay 0.9s var(--ease-out) 0.15s backwards;
+    }
+
+    [data-paused="true"] .rope .line {
+      animation-play-state: paused;
+    }
+
+    @keyframes lay {
+      from { stroke-dashoffset: 100; }
+    }
+
+    @keyframes reel {
+      to { stroke-dashoffset: -100; }
+    }
+
+    @media (max-width: 40rem) {
+      .notices { right: 0.75rem; bottom: 0.75rem; }
+      @keyframes slide-in {
+        from { opacity: 0; transform: translateY(110%); }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .notice, .notice * , .notice *::before, .notice *::after, .notice::before, .notice::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#deck">Skip to the demo</a>
+  <div class="ground" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <a class="wordmark" href="../home/index.html">IPL Cricket Simulator</a>
+    <nav aria-label="Notice variations">
+      <ul class="variations">
+        <li><a href="n1-floodlight.html">Floodlight</a></li>
+        <li><a href="n2-sightscreen.html">Sightscreen</a></li>
+        <li><a href="n3-scoreboard.html">Scoreboard</a></li>
+        <li><a href="n4-boundary-rope.html" aria-current="page">Boundary rope</a></li>
+        <li><a href="n5-pitch-report.html">Pitch report</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="deck" id="deck" tabindex="-1" aria-labelledby="deck-title">
+      <h1 id="deck-title">Boundary rope</h1>
+      <p>Cards stack at the bottom right. A rope is laid around each one, then reeled in as its time runs out.</p>
+      <ul class="triggers">
+          <li><button class="trigger" type="button" data-tone="failed" data-show="failed">Join with a wrong code</button></li>
+          <li><button class="trigger" type="button" data-tone="warning" data-show="warning">Last franchise left</button></li>
+          <li><button class="trigger" type="button" data-tone="info" data-show="info">Auction countdown</button></li>
+          <li><button class="trigger" type="button" data-tone="success" data-show="success">Join a lobby</button></li>
+      </ul>
+      <p class="deck-note">Failures stay until you dismiss them. Other notices leave after a few seconds, and wait while you hover over or focus them. Escape dismisses the notice you are on.</p>
+    </section>
+    
+  </main>
+
+  <footer>Prototype: nothing is sent anywhere.</footer>
+
+  <section class="notices" aria-label="Notifications" data-notices data-max="3" data-order="bottom" data-leave="380"></section>
+  <p class="visually-hidden" role="status" data-live="polite"></p>
+  <p class="visually-hidden" role="alert" data-live="assertive"></p>
+
+  <template id="notice-template">
+    <div class="notice">
+      <svg class="rope" data-rope aria-hidden="true" focusable="false">
+        <rect class="track" pathLength="100"></rect>
+        <rect class="line" pathLength="100"></rect>
+      </svg>
+      <span class="n-icon" aria-hidden="true"></span>
+      <div class="text">
+        <p class="n-title" data-title></p>
+        <p class="n-body" data-body></p>
+      </div>
+      <button class="n-close" type="button" data-dismiss></button>
+    </div>
+  </template>
+
+  <script src="shared/notices.js" defer></script>
+</body>
+</html>

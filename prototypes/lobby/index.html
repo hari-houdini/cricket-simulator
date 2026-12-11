@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Lobby prototypes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="shared/lobby.css">
+<style>
+body { --ground: radial-gradient(900px 500px at 50% -10%, #1a2a24, transparent 70%), #0d0f12; }
+main { width: min(100%, 720px); margin: 0 auto; padding: 48px 16px; display: grid; gap: 24px; }
+h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); font-weight: 800; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.card { display: flex; gap: 16px; align-items: center; padding: 18px 20px; color: var(--chalk); text-decoration: none; transition: transform .3s var(--ease-out), border-color .3s; }
+.card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.22); }
+.card:focus { outline: 3px solid var(--focus); outline-offset: 3px; }
+.card:focus:not(:focus-visible) { outline: none; }
+.n { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--carbon-0); font-family: var(--font-display); font-weight: 800; }
+.d { display: block; color: var(--chalk-2); font-size: .9375rem; }
+</style></head>
+<body><main id="main">
+<h1>Five lobby pages</h1>
+<p class="hint">Each page is the same working lobby: copy or share the code, pick a franchise, lock it, and watch the others’ picks lock out. Use the prototype controls at the bottom of each page to stand in for other owners.</p>
+<nav aria-label="Variations"><ol>
+    <li><a class="card glass" href="l1-lounge.html"><span class="n">1</span><span><strong>Lounge</strong><span class="d">Hero card, owners, franchise grid, and a docked lock bar that stays under the thumb.</span></span></a></li>
+    <li><a class="card glass" href="l2-command-rail.html"><span class="n">2</span><span><strong>Command rail</strong><span class="d">Sticky lobby rail with code and owners beside the franchise picker. Stacks to one column on a phone.</span></span></a></li>
+    <li><a class="card glass" href="l3-boarding-pass.html"><span class="n">3</span><span><strong>Boarding pass</strong><span class="d">The code is a tear-off ticket stub. Franchises scroll-snap on a phone and become a grid on a desktop.</span></span></a></li>
+    <li><a class="card glass" href="l4-locker-room.html"><span class="n">4</span><span><strong>Locker room</strong><span class="d">A sticky lobby bar keeps the code in reach. Franchises are wide rows, like lockers with a name on the door.</span></span></a></li>
+    <li><a class="card glass" href="l5-round-table.html"><span class="n">5</span><span><strong>Round table</strong><span class="d">Ten franchises sit around a glass table with the lobby at its centre. Collapses to a grid below 1120px.</span></span></a></li>
+</ol></nav>
+</main></body></html>

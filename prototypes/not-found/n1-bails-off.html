@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Bails off · Lobby prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="../lobby/shared/lobby.css">
+<style>
+body { display: flex; flex-direction: column; }
+.page { flex: 1; display: grid; grid-template-rows: auto 1fr auto; width: min(100%, 1080px); margin: 0 auto; padding: 0 16px; }
+main { display: grid; place-items: center; padding: 24px 0 40px; }
+.card { width: min(100%, 34rem); padding: 28px 22px; display: grid; gap: 18px; justify-items: center; text-align: center; animation: rise .8s var(--ease-out) both; }
+.card h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); font-weight: 800; line-height: 1.12; }
+.card p.body { color: var(--chalk-2); max-width: 28rem; }
+.tried { display: grid; gap: 4px; justify-items: center; }
+.tried .code { font-size: clamp(1.25rem, 6vw, 1.75rem); }
+.tried .plate { padding: 10px 18px; }
+.tried .plate::after { display: none; }
+.kind { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: .8125rem; font-weight: 700; background: var(--gulf); color: var(--gulf-ink); }
+body[data-kind="expired"] .kind { background: var(--giallo); color: var(--giallo-ink); }
+.actions { display: grid; gap: 10px; width: 100%; max-width: 22rem; }
+.actions .btn { text-decoration: none; width: 100%; }
+.foot { padding: 12px 0 20px; }
+.foot .demo { margin-top: 0; }
+
+:root { --ground: radial-gradient(900px 520px at 50% -8%, #1a2a24 0%, transparent 70%), #0d0f12; }
+.art { width: 150px; height: 120px; }
+.stump { fill: #d8d0bd; }
+.bail { fill: #eee6d2; transform-box: fill-box; transform-origin: center; }
+.bail-a { animation: fall-a 1.6s cubic-bezier(.5,0,.8,.6) .6s both; }
+.bail-b { animation: fall-b 1.6s cubic-bezier(.5,0,.8,.6) .75s both; }
+.stump { animation: lean 1.2s var(--ease-out) .6s both; transform-box: fill-box; transform-origin: 50% 100%; }
+.stump:nth-child(2) { animation-name: lean2; }
+.ground { stroke: rgba(238,240,243,.3); stroke-width: 2; }
+@keyframes fall-a { to { transform: translate(-28px, 74px) rotate(-170deg); opacity: .0; } }
+@keyframes fall-b { to { transform: translate(30px, 70px) rotate(150deg); opacity: .0; } }
+@keyframes lean { from { transform: rotate(0); } 50% { transform: rotate(-4deg); } to { transform: rotate(-2deg); } }
+@keyframes lean2 { from { transform: rotate(0); } 50% { transform: rotate(3deg); } to { transform: rotate(1deg); } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the message</a>
+<div data-live role="status" class="sr-only"></div>
+<div class="page">
+<header class="mast">
+  <nav aria-label="Primary" style="display:contents"><a href="../home/index.html">IPL Cricket Simulator</a></nav>
+  <a class="leave" href="index.html">All variations</a>
+</header>
+<main id="main">
+  <section class="card glass" aria-labelledby="nf-title">
+    <svg class="art" viewBox="0 0 150 120" aria-hidden="true" focusable="false">
+  <g><rect class="stump" x="40" y="34" width="9" height="74" rx="4"/><rect class="stump" x="70" y="34" width="9" height="74" rx="4"/><rect class="stump" x="100" y="34" width="9" height="74" rx="4"/></g>
+  <rect class="bail bail-a" x="42" y="28" width="30" height="5" rx="2.5"/><rect class="bail bail-b" x="76" y="28" width="30" height="5" rx="2.5"/>
+  <line class="ground" x1="10" y1="110" x2="140" y2="110" stroke-linecap="round"/>
+</svg>
+    <div class="tried">
+  <p class="label">Code you tried</p>
+  <div class="plate inset"><span class="code" aria-hidden="true">QX7R2K</span><span class="sr-only" data-code-spoken></span></div>
+</div>
+<p class="kind"><span class="sr-only">Status: </span><span data-kind-label>Not found</span></p>
+<h1 id="nf-title" data-title>No lobby has this code</h1>
+<p class="body" data-body></p>
+<div class="actions">
+  <a class="btn btn-primary" href="../home/index.html">Back to home</a>
+  <a class="btn" href="../home/index.html#lobby">Try another code</a>
+</div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="demo" role="group" aria-label="Prototype controls">
+    <p>Prototype control. A real page shows one of these two states.</p>
+    <button type="button" data-demo-kind>Switch between not found and expired</button>
+  </div>
+</footer>
+</div>
+<script src="shared/notfound.js"></script>
+</body>
+</html>

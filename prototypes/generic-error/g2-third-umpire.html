@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Third umpire · Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="../lobby/shared/lobby.css">
+<style>
+body { display: flex; flex-direction: column; }
+.page { flex: 1; display: grid; grid-template-rows: auto 1fr auto; width: min(100%, 1080px); margin: 0 auto; padding: 0 16px; }
+main { display: grid; place-items: center; padding: 24px 0 40px; }
+.card { width: min(100%, 34rem); padding: 28px 22px; display: grid; gap: 18px; justify-items: center; text-align: center; animation: rise .8s var(--ease-out) both; }
+.card h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); font-weight: 800; line-height: 1.12; }
+.card p.body { color: var(--chalk-2); max-width: 28rem; }
+.kind { display: inline-flex; padding: 3px 12px; border-radius: 999px; font-size: .8125rem; font-weight: 700; background: var(--gulf); color: var(--gulf-ink); }
+body[data-kind="error"] .kind { background: var(--rosso-text); color: #1f0300; }
+.actions { display: grid; gap: 10px; width: 100%; max-width: 22rem; }
+.actions .btn { text-decoration: none; width: 100%; }
+.actions [hidden] { display: none; }
+.foot { padding: 12px 0 20px; }
+.foot .demo { margin-top: 0; }
+
+:root { --ground: radial-gradient(900px 520px at 50% -8%, #17232b 0%, transparent 70%), #0b0d10; }
+.screen { position: relative; width: min(100%, 17rem); height: 8.5rem; border-radius: 18px; overflow: hidden; background: #070a0d; box-shadow: inset 4px 4px 12px rgba(0,0,0,.7), inset -2px -2px 6px var(--shade-light); display: grid; place-items: center; }
+.grid { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-image: linear-gradient(rgba(156,196,232,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(156,196,232,.1) 1px, transparent 1px); background-size: 22px 22px; }
+.sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(156,196,232,.28), transparent); animation: sweep 2.4s linear .3s 4 both; }
+.reading { position: relative; font-family: var(--font-display); font-weight: 800; letter-spacing: .14em; font-size: 1rem; color: var(--gulf); animation: blink 1.2s ease-in-out .2s 6 both; }
+body[data-kind="error"] .reading { color: var(--rosso-text); }
+.reading::after { content: "REVIEWING"; }
+body[data-kind="missing"] .reading::after { content: "NO MATCH"; }
+body[data-kind="error"] .reading::after { content: "NO SIGNAL"; }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .sweep { transform: translateX(120%); } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the message</a>
+<div data-live role="status" class="sr-only"></div>
+<div class="page">
+<header class="mast">
+  <nav aria-label="Primary" style="display:contents"><a href="../home/index.html">IPL Cricket Simulator</a></nav>
+  <a class="leave" href="index.html">All variations</a>
+</header>
+<main id="main">
+  <section class="card glass" aria-labelledby="g-title">
+    <div class="screen" aria-hidden="true"><span class="grid"></span><span class="sweep"></span><span class="reading"></span></div>
+    <p class="kind"><span class="sr-only">Status: </span><span data-kind-label>Not found</span></p>
+<h1 id="g-title" data-title>Page not found</h1>
+<p class="body" data-body></p>
+<div class="actions">
+  <button type="button" class="btn btn-primary" data-retry hidden>Try again</button>
+  <a class="btn btn-primary" data-home href="../home/index.html">Back to home</a>
+</div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="demo" role="group" aria-label="Prototype controls">
+    <p>Prototype control. A real page shows one of these two states.</p>
+    <button type="button" data-demo-kind>Switch between not found and something went wrong</button>
+  </div>
+</footer>
+</div>
+<script src="shared/generic.js"></script>
+</body>
+</html>

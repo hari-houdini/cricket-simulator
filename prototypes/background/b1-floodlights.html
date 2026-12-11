@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Floodlights · Background prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="shared/bg.css">
+<style>
+
+.b1-pool { position: absolute; left: 50%; bottom: -18vh; width: 120vw; height: 70vh; margin-left: -60vw; background: radial-gradient(closest-side, rgba(255,244,226,.12), rgba(255,244,226,.04) 55%, transparent); animation: b1-pool 9s ease-in-out 3; }
+.b1-turf { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 6.25%, transparent 6.25% 12.5%); -webkit-mask-image: linear-gradient(to top, #000, transparent); mask-image: linear-gradient(to top, #000, transparent); }
+.b1-rig { position: absolute; top: 4.5rem; width: 0; height: 0; }
+.b1-l { left: 0; } .b1-r { right: 0; transform: scaleX(-1); }
+.b1-lamp { position: absolute; left: 0; top: -17px; width: 46px; height: 34px; padding: 6px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-radius: 0 8px 8px 0; background: linear-gradient(160deg, #23262c, #15171b); box-shadow: 4px 6px 14px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.05); }
+.b1-lamp i { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffaf2 0 30%, #ffe2b8 70%); box-shadow: 0 0 6px rgba(255,238,214,.9), 0 0 14px rgba(255,238,214,.4); animation: b1-on .7s var(--ease-out) both; animation-delay: calc(var(--i) * 90ms + .5s); }
+.b1-wrap { position: absolute; left: 46px; top: 0; width: 0; height: 0; transform-origin: 0 0; animation: b1-sweep 16s ease-in-out 1s 3; -webkit-filter: blur(14px); filter: blur(14px); }
+.b1-beam { position: absolute; left: 0; top: 0; width: min(78vw, 820px); height: 96vh; transform-origin: 0 0; -webkit-clip-path: polygon(0 0, 22% 100%, 100% 100%); clip-path: polygon(0 0, 22% 100%, 100% 100%); background: linear-gradient(to bottom, rgba(255,238,214,.2), rgba(255,238,214,.08) 50%, rgba(255,238,214,0) 92%); animation: b1-fade 2s ease-out .9s both; }
+@keyframes b1-on { from { opacity: 0; } }
+@keyframes b1-fade { from { opacity: 0; } }
+@keyframes b1-sweep { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+@keyframes b1-pool { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the screen</a>
+<div class="bg" aria-hidden="true"><div class="b1-pool"></div><div class="b1-turf"></div><div class="b1-rig b1-l"><div class="b1-wrap"><i class="b1-beam"></i></div><div class="b1-lamp"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i></div></div><div class="b1-rig b1-r"><div class="b1-wrap"><i class="b1-beam"></i></div><div class="b1-lamp"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i></div></div></div>
+<div class="page">
+<header class="mast"><nav aria-label="Primary"><a class="word" href="../home/index.html">IPL Cricket Simulator</a></nav><a class="leave" href="index.html">All variations</a></header>
+<main id="main" class="shell">
+<div class="bar"><div class="seg" role="group" aria-label="Preview screen"><button type="button" data-view="lobby" aria-pressed="true">Lobby</button><button type="button" data-view="auction" aria-pressed="false">Auction</button></div><button class="pause" type="button" aria-pressed="false">Pause background motion</button></div>
+<div id="app"></div>
+</main>
+<footer class="foot"><strong>Floodlights.</strong> Two lamp banks light up and cross their beams over a pool of light on the ground. The beams sweep slowly, three times, then settle.</footer>
+</div>
+<script src="shared/bg.js"></script>
+</body>
+</html>

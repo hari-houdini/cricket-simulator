@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Lights out · Lobby prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="../lobby/shared/lobby.css">
+<style>
+body { display: flex; flex-direction: column; }
+.page { flex: 1; display: grid; grid-template-rows: auto 1fr auto; width: min(100%, 1080px); margin: 0 auto; padding: 0 16px; }
+main { display: grid; place-items: center; padding: 24px 0 40px; }
+.card { width: min(100%, 34rem); padding: 28px 22px; display: grid; gap: 18px; justify-items: center; text-align: center; animation: rise .8s var(--ease-out) both; }
+.card h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); font-weight: 800; line-height: 1.12; }
+.card p.body { color: var(--chalk-2); max-width: 28rem; }
+.tried { display: grid; gap: 4px; justify-items: center; }
+.tried .code { font-size: clamp(1.25rem, 6vw, 1.75rem); }
+.tried .plate { padding: 10px 18px; }
+.tried .plate::after { display: none; }
+.kind { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: .8125rem; font-weight: 700; background: var(--gulf); color: var(--gulf-ink); }
+body[data-kind="expired"] .kind { background: var(--giallo); color: var(--giallo-ink); }
+.actions { display: grid; gap: 10px; width: 100%; max-width: 22rem; }
+.actions .btn { text-decoration: none; width: 100%; }
+.foot { padding: 12px 0 20px; }
+.foot .demo { margin-top: 0; }
+
+:root { --ground: radial-gradient(1000px 600px at 50% -20%, #232b2a 0%, transparent 65%), #0b0d0f; }
+.bank { display: grid; grid-template-columns: repeat(4, 22px); gap: 9px; padding: 14px; border-radius: 16px; background: linear-gradient(160deg, #23262c, #15171b); box-shadow: 5px 8px 16px var(--shade-dark); position: relative; }
+.bulb { position: relative; width: 22px; height: 22px; border-radius: 50%; background: #2b2e35; box-shadow: inset 1px 1px 3px rgba(0,0,0,.7); }
+.bulb::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffbe8, #ffd98a 70%); animation: out 1.2s var(--ease-out) both; animation-delay: calc(var(--i) * 260ms + 600ms); }
+.beam { position: absolute; left: 50%; top: 100%; width: 260px; height: 200px; margin-left: -130px; background: linear-gradient(180deg, rgba(255,230,160,.22), transparent); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); animation: beamout 2.6s var(--ease-out) 1s both; pointer-events: none; }
+.stage { position: relative; display: grid; justify-items: center; padding-bottom: 10px; }
+.tried { margin-top: 0; }
+@keyframes out { 0% { opacity: 1; } 55% { opacity: .85; } 70% { opacity: .35; } 100% { opacity: 0; } }
+@keyframes beamout { from { opacity: 1; } to { opacity: 0; } }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the message</a>
+<div data-live role="status" class="sr-only"></div>
+<div class="page">
+<header class="mast">
+  <nav aria-label="Primary" style="display:contents"><a href="../home/index.html">IPL Cricket Simulator</a></nav>
+  <a class="leave" href="index.html">All variations</a>
+</header>
+<main id="main">
+  <section class="card glass" aria-labelledby="nf-title">
+    <div class="stage" aria-hidden="true"><div class="bank"><span class="bulb" style="--i:0"></span><span class="bulb" style="--i:1"></span><span class="bulb" style="--i:2"></span><span class="bulb" style="--i:3"></span><span class="bulb" style="--i:4"></span><span class="bulb" style="--i:5"></span><span class="bulb" style="--i:6"></span><span class="bulb" style="--i:7"></span><span class="beam"></span></div></div>
+    <div class="tried">
+  <p class="label">Code you tried</p>
+  <div class="plate inset"><span class="code" aria-hidden="true">QX7R2K</span><span class="sr-only" data-code-spoken></span></div>
+</div>
+<p class="kind"><span class="sr-only">Status: </span><span data-kind-label>Not found</span></p>
+<h1 id="nf-title" data-title>No lobby has this code</h1>
+<p class="body" data-body></p>
+<div class="actions">
+  <a class="btn btn-primary" href="../home/index.html">Back to home</a>
+  <a class="btn" href="../home/index.html#lobby">Try another code</a>
+</div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="demo" role="group" aria-label="Prototype controls">
+    <p>Prototype control. A real page shows one of these two states.</p>
+    <button type="button" data-demo-kind>Switch between not found and expired</button>
+  </div>
+</footer>
+</div>
+<script src="shared/notfound.js"></script>
+</body>
+</html>

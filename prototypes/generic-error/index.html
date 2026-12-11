@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Generic error prototypes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..800&family=Red+Hat+Text:wght@400..600&display=swap">
+<link rel="stylesheet" href="../lobby/shared/lobby.css">
+<style>
+body { --ground: radial-gradient(900px 500px at 50% -10%, #1a2a24, transparent 70%), #0d0f12; }
+main { width: min(100%, 720px); margin: 0 auto; padding: 48px 16px; display: grid; gap: 24px; }
+h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); font-weight: 800; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.card2 { display: flex; gap: 16px; align-items: center; padding: 18px 20px; color: var(--chalk); text-decoration: none; transition: transform .3s var(--ease-out), border-color .3s; }
+.card2:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.22); }
+.card2:focus { outline: 3px solid var(--focus); outline-offset: 3px; }
+.card2:focus:not(:focus-visible) { outline: none; }
+.n { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--carbon-0); font-family: var(--font-display); font-weight: 800; }
+.d { display: block; color: var(--chalk-2); font-size: .9375rem; }
+</style></head>
+<body><main id="main">
+<h1>Five generic error pages</h1>
+<p class="hint">One page for “Page not found” and “Something went wrong”, five ways. “Try again” appears only for the error state. Use the prototype control at the bottom to switch states.</p>
+<nav aria-label="Variations"><ol>
+    <li><a class="card2 glass" href="g1-scoreboard.html"><span class="n">1</span><span><strong>Scoreboard</strong><span class="d">Flip tiles settle on 404, or 500 when something went wrong.</span></span></a></li>
+    <li><a class="card2 glass" href="g2-third-umpire.html"><span class="n">2</span><span><strong>Third umpire</strong><span class="d">A review screen with a scanning sweep that ends on NO MATCH or NO SIGNAL.</span></span></a></li>
+    <li><a class="card2 glass" href="g3-rain-delay.html"><span class="n">3</span><span><strong>Rain delay</strong><span class="d">Rain falling on the covers: play has stopped, nothing is broken for good.</span></span></a></li>
+    <li><a class="card2 glass" href="g4-wagon-wheel.html"><span class="n">4</span><span><strong>Wagon wheel</strong><span class="d">Spokes shoot out from the middle like a wagon wheel, then stop.</span></span></a></li>
+    <li><a class="card2 glass" href="g5-ball-tracker.html"><span class="n">5</span><span><strong>Ball tracker</strong><span class="d">A ball-tracking arc that loses the ball at the end, with a question mark.</span></span></a></li>
+</ol></nav>
+</main></body></html>
