@@ -1,10 +1,13 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ZodError } from "zod";
 import { AwardsPanel } from "../../components/AwardsPanel/AwardsPanel";
+import {
+  BailsOffArt,
+  ErrorScreen,
+} from "../../components/ErrorScreen/ErrorScreen";
 import { useGuestSession } from "../../components/GuestSessionProvider/GuestSessionProvider";
 import { LobbyRoom } from "../../components/LobbyRoom/LobbyRoom";
 import { notify } from "../../components/Notifier/Notifier";
@@ -154,20 +157,13 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
 
   if (state.status === "missing") {
     return (
-      <section
-        aria-labelledby="missing-heading"
-        {...stylex.props(styles.section)}
-      >
-        <h2 id="missing-heading" {...stylex.props(styles.sectionTitle)}>
-          No lobby has this code
-        </h2>
-        <p {...stylex.props(styles.note)}>
-          Check the code and try again, or ask the owner for a new link.
-        </p>
-        <Link href="/" {...stylex.props(styles.link)}>
-          Back to the start
-        </Link>
-      </section>
+      <ErrorScreen
+        art={<BailsOffArt />}
+        label="Not found"
+        title="No lobby has this code"
+        message="Check the code with the owner who shared it, or start a lobby of your own."
+        code={code}
+      />
     );
   }
 

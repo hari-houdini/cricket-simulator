@@ -67,7 +67,7 @@ export function FranchisePicker({
   const current = selected ?? held ?? null;
 
   return (
-    <fieldset {...stylex.props(styles.fieldset)}>
+    <fieldset {...stylex.props(styles.fieldset)} style={{ border: 0 }}>
       <legend {...stylex.props(styles.legend)}>Choose your franchise</legend>
       <p {...stylex.props(styles.hint)}>
         Pick one, then lock it. A locked franchise can’t be taken by anyone
