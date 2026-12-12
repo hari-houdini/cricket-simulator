@@ -2,7 +2,7 @@
 
 Status: accepted (design); the effect of the impact player is open.
 
-Implementation status: built in the frontend, the mock API and the Rust backend. The auction ends in the `xi-selection` phase, not the league. The lobby reports `xiDeadlineMs` and `xiLocked`. The season starts when every owner has locked, or at the 2:00 deadline, when the game fills each unlocked XI with a random legal one seeded by the lobby and owner. Still to build: hiding unlocked XIs from other owners and showing locked ones in the lobby, and the impact player's effect in a match.
+Implementation status: built in the frontend, the mock API and the Rust backend. The auction ends on an `auction-ended` waiting screen, and the lobby admin, its first owner, opens `xi-selection`, which starts the 2:00 clock. When every XI is locked, or the clock runs out, the lobby waits on an `xis-locked` screen until the admin starts the league. Only the admin can move the lobby past either screen (`POST /api/lobbies/:code/proceed`, `NotAdminError` otherwise). Every other owner waits and sees who they are waiting for. A lobby whose admin never returns stays on the waiting screen; an admin handoff is still to build. The lobby reports `xiDeadlineMs` and `xiLocked`. XI selection ends when every owner has locked, or at the 2:00 deadline, when the game fills each unlocked XI with a random legal one seeded by the lobby and owner. Still to build: hiding unlocked XIs from other owners and showing locked ones in the lobby, and the impact player's effect in a match.
 
 ## Context
 

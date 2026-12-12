@@ -82,7 +82,7 @@ An **IPL T20 fantasy cricket game**. Guests join a lobby, each owns one IPL fran
 ## 6. Match Simulation
 
 - Matches are **seeded and deterministic**: the seed comes from lobby ID and match ID, so every guest sees the same result ([ADR 0003](adr/0003-seeded-deterministic-simulation.md)).
-- **League matches** run in 1–2 seconds and show the final score, runs, wickets and winner.
+- **League matches** run in 1–2 seconds and show the final score (runs, wickets and overs for both sides), the winner and the Man of the Match with their team. A match in play shows only its two teams and its number in the league. The league screen lists matches newest first, tints each card in the two franchises' colours, and marks a match an owner plays in with words as well as colour. A pill at the bottom opens the vote to skip (one vote per owner, not withdrawable, a majority of the owners needed), the sub button, the players and the lobby's activity log. The sub sheet gives an owner 90 seconds (a screen rule): then play resumes and the substitution stays available.
 - **Pace**: the season moves on one shared clock, a match every 1.5 seconds. It moves while any guest has the lobby open, and it holds while a free substitution is open for everyone ([ADR 0008](adr/0008-season-clock.md)).
 - **Playoff matches** run within **5 seconds** and show a **match log** of key moments only: the toss, each innings' openers, wickets with the bowler, batter and any catcher, 30, 50 and 100 milestones, partnership milestones, 4-wicket hauls, the final over, each innings' total and the result. Both innings are covered, and a super over is logged as its own innings. Guests can skip to the result at any time. A match log is replayed from the match's seed ([ADR 0007](adr/0007-replay-key-moments-from-the-seed.md)).
 
@@ -148,7 +148,7 @@ The randomiser is seeded from lobby and match, so the outcome is the same for ev
 ```
 Player    { id, name, franchise_id, role, category, overseas, retired, batting, bowling, fielding, base_price, trouble_rating }
 Squad     { 15 x Player, starting_xi (11 ids, batting order), impact_player_id, xi_locked, captain_id, vice_captain_id, purse_remaining, substitution_used }
-Lobby     { id, code, owners: [{ guest_id, franchise, squad }], phase: 'auction' | 'xi-selection' | 'league' | 'playoffs' | 'complete', round: 1-18 }
+Lobby     { id, code, owners: [{ guest_id, franchise, squad }], phase: 'auction' | 'auction-ended' | 'xi-selection' | 'xis-locked' | 'league' | 'playoffs' | 'complete', round: 1-18 }
 Match     { lobby_id, round, home, away, result, key_moments, man_of_the_match, fair_play_ratings }
 ```
 

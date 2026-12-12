@@ -10,7 +10,7 @@ import {
 import { startingXiBlock } from "../../shared/utils/squad-rules";
 import { legalXiSelection } from "./legal-xi.mock";
 import { createMockGameApi } from "./mock-game-api";
-import { playSoloAuction } from "./solo-auction.mock";
+import { openXiSelection, playSoloAuction } from "./solo-auction.mock";
 
 const asha = { guestId: "asha", displayName: "Asha" };
 
@@ -64,6 +64,7 @@ async function completeSoloAuction(
   game: Awaited<ReturnType<typeof setUpSoloLobby>>,
 ) {
   await playSoloAuction(game.api, game.code, asha.guestId, game.advance);
+  await openXiSelection(game.api, game.code);
 }
 
 /**

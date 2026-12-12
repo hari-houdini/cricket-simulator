@@ -9,13 +9,15 @@ import { playerIdSchema } from "./player.schema";
 import { seedVersionSchema } from "./seed.schema";
 
 /**
- * The phases a lobby moves through, in order: the live auction, XI selection (every owner
- * picks and locks a starting XI), the league,
- * the playoffs, then complete. Matches `phase` in `docs/game-design.md` section 10.
+ * The phases a lobby moves through, in order: the live auction, the auction-ended screen (the
+ * admin opens XI selection), XI selection (every owner picks and locks a starting XI), the
+ * XIs-locked screen (the admin starts the season), the league, the playoffs, then complete. Matches `phase` in `docs/game-design.md` section 10.
  */
 export const lobbyPhaseSchema = zodEnum([
   "auction",
+  "auction-ended",
   "xi-selection",
+  "xis-locked",
   "league",
   "playoffs",
   "complete",
@@ -123,6 +125,12 @@ export const createLobbyInputSchema = object({
   name: string().trim().min(1).max(40),
   guestId: guestIdSchema,
   displayName: displayNameSchema,
+});
+
+/** Input for moving the lobby past a waiting screen. Only the lobby admin, its first owner, may. */
+export const proceedLobbyInputSchema = object({
+  code: lobbyCodeSchema,
+  guestId: guestIdSchema,
 });
 
 /** Input for joining a lobby by its code. */

@@ -121,4 +121,12 @@ export const styles = stylex.create({
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: tokens.widthFocusRing,
   },
+  foot: {
+    display: "grid",
+    gap: "8px",
+    paddingBlock: "12px 0",
+    borderTopColor: crossbeam.colorHairline,
+    borderTopStyle: "solid",
+    borderTopWidth: "1px",
+  },
 });

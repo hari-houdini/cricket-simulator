@@ -16,12 +16,14 @@ import { PlayoffsPanel } from "../../components/PlayoffsPanel/PlayoffsPanel";
 import { SeasonNav } from "../../components/SeasonNav/SeasonNav";
 import { SimView } from "../../components/SimView/SimView";
 import { SquadRulesButton } from "../../components/SquadRules/SquadRulesButton";
+import { XisLocked } from "../../components/XisLocked/XisLocked";
 import { STARTING_PURSE_LAKHS } from "../../shared/const/auction.const";
 import type { Lobby } from "../../shared/types/lobby.types";
 import type { Player } from "../../shared/types/player.types";
 import { describeApiError } from "../../shared/utils/describe-api-error";
 import { franchiseName } from "../../shared/utils/franchise-label";
 import { LobbyNotFoundError } from "../../shared/utils/game-api.errors";
+import { lobbyAdmin } from "../../shared/utils/lobby-room";
 import { ProtoAuctionPanel } from "./ProtoAuctionPanel";
 import { styles } from "./ProtoLobby.styles";
 import { ProtoSquadPanel } from "./ProtoSquadPanel";
@@ -68,8 +70,6 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   const [rulesOpener, setRulesOpener] = useState<HTMLElement | null>(null);
   const [mySquad, setMySquad] = useState<readonly Player[]>([]);
   const [myPurse, setMyPurse] = useState<number | null>(null);
-  // The auction-ended screen is a gate: the owner opens XI selection from it.
-  const [xiOpened, setXiOpened] = useState(false);
   const closeRules = useCallback(() => setRulesOpener(null), []);
   const auctionStartedNow =
     state.status === "ready" && state.lobby.auctionStatus !== "waiting";
@@ -96,7 +96,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   }, [api, code, guestId, auctionStartedNow]);
 
   const endedDue =
-    state.status === "ready" && state.lobby.phase === "xi-selection";
+    state.status === "ready" && state.lobby.phase === "auction-ended";
   // When the auction has just ended, read the final squad and purse for the auction-ended screen.
   useEffect(() => {
     if (!endedDue || !guestId) {
@@ -152,7 +152,9 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
     state.status === "ready" &&
     (state.lobby.auctionStatus === "waiting" ||
       state.lobby.auctionStatus === "running" ||
+      state.lobby.phase === "auction-ended" ||
       state.lobby.phase === "xi-selection" ||
+      state.lobby.phase === "xis-locked" ||
       state.lobby.phase === "league" ||
       state.lobby.phase === "playoffs");
 
@@ -248,13 +250,15 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   const isOwner = lobby.owners.some((owner) => owner.guestId === guestId);
   const auctionStarted = lobby.auctionStatus !== "waiting";
   const auctionRunning = lobby.auctionStatus === "running";
-  const seasonOpen =
-    lobby.auctionStatus === "complete" && lobby.phase !== "complete";
   const selectingXis = lobby.phase === "xi-selection";
   const pickingXi = selectingXis && isOwner;
-  const showEnded =
-    pickingXi && !xiOpened && !(guestId && lobby.xiLocked.includes(guestId));
-  const seasonRunning = seasonOpen && !selectingXis;
+  const seasonRunning = lobby.phase === "league" || lobby.phase === "playoffs";
+  // Only the first owner, the lobby admin, moves the lobby past a waiting screen.
+  const admin = lobbyAdmin(lobby.owners);
+  const isAdmin = admin !== null && admin.guestId === guestId;
+  const adminName = admin?.displayName ?? "the admin";
+  const proceed = (failed: string) =>
+    void run(() => api.proceed({ code: lobby.code, guestId }), { failed });
   const waitingOn = lobby.owners.length - lobby.xiLocked.length;
 
   const rulesButton = (
@@ -306,7 +310,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
     );
   }
 
-  if (showEnded) {
+  if (lobby.phase === "auction-ended") {
     return (
       <AuctionEnded
         lobbyName={lobby.name}
@@ -315,7 +319,25 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
         spentLakhs={STARTING_PURSE_LAKHS - (myPurse ?? STARTING_PURSE_LAKHS)}
         purseLakhs={myPurse ?? STARTING_PURSE_LAKHS}
         owners={lobby.owners.length}
-        onProceed={() => setXiOpened(true)}
+        isAdmin={isAdmin}
+        adminName={adminName}
+        pending={pending}
+        onProceed={() => proceed("Couldn’t open XI selection")}
+      />
+    );
+  }
+
+  if (lobby.phase === "xis-locked") {
+    return (
+      <XisLocked
+        lobbyName={lobby.name}
+        code={lobby.code}
+        locked={lobby.xiLocked.length}
+        owners={lobby.owners.length}
+        isAdmin={isAdmin}
+        adminName={adminName}
+        pending={pending}
+        onProceed={() => proceed("Couldn’t start the season")}
       />
     );
   }
@@ -354,7 +376,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
               notify({
                 tone: "success",
                 message:
-                  "XI locked. The season starts when everyone has locked.",
+                  "XI locked. The admin starts the season once everyone has locked.",
               });
             }}
           />
@@ -363,8 +385,8 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
 
       {selectingXis && !isOwner ? (
         <output {...stylex.props(styles.sectionTitle)}>
-          The owners are picking their starting XIs. The season starts when
-          everyone has locked.
+          The owners are picking their starting XIs. The admin starts the season
+          once everyone has locked.
         </output>
       ) : null}
 

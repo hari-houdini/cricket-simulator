@@ -7,6 +7,8 @@ const score = {
   homeWickets: 4,
   awayRuns: 165,
   awayWickets: 8,
+  homeLegalBalls: 120,
+  awayLegalBalls: 120,
   winnerFranchiseId: "csk",
 };
 

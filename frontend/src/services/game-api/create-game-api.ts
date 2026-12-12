@@ -47,6 +47,7 @@ function createLazyMockGameApi(): GameApi {
     joinLobby: async (input) => (await loaded()).joinLobby(input),
     claimFranchise: async (input) => (await loaded()).claimFranchise(input),
     startAuction: async (input) => (await loaded()).startAuction(input),
+    proceed: async (input) => (await loaded()).proceed(input),
     getAuction: async (code) => (await loaded()).getAuction(code),
     placeBid: async (input) => (await loaded()).placeBid(input),
     getSquad: async (input) => (await loaded()).getSquad(input),

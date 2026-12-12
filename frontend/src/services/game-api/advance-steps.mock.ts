@@ -33,12 +33,18 @@ export async function advanceMatches(
   steps: number,
   advanceClock: (ms: number) => void,
 ): Promise<void> {
-  const lobby = await api.getLobby(code);
+  let lobby = await api.getLobby(code);
+  const admin = lobby.owners[0]?.guestId;
+  if (admin && lobby.phase === "auction-ended") {
+    lobby = await api.proceed({ code, guestId: admin });
+  }
   if (lobby.phase === "xi-selection" && lobby.xiDeadlineMs !== null) {
     // Nobody locked: let the XI clock run out, so the game fills and locks every XI.
     advanceClock(XI_SELECTION_SECONDS * 1000 + 1);
-    await api.getLobby(code);
-    await api.getLobby(code);
+    lobby = await api.getLobby(code);
+  }
+  if (admin && lobby.phase === "xis-locked") {
+    await api.proceed({ code, guestId: admin });
   }
   for (let step = 0; step < steps; step += 1) {
     advanceClock(MATCH_INTERVAL_MS);

@@ -73,6 +73,7 @@ pub fn from_lobby(error: LobbyError) -> ApiError {
         }
         LobbyError::InvalidXi(error) => ApiError::because(409, "XiBlockedError", xi_reason(&error)),
         LobbyError::XiLocked => ApiError::new(409, "XiLockedError"),
+        LobbyError::NotAdmin(_) => ApiError::new(403, "NotAdminError"),
         LobbyError::XiMissing(_) => {
             ApiError::because(409, "LeagueAdvanceBlockedError", "no-legal-starting-xi")
         }

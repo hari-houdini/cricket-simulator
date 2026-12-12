@@ -7,6 +7,7 @@ import type {
   lobbyPhaseSchema,
   lobbySchema,
   ownerSchema,
+  proceedLobbyInputSchema,
   substitutionRecordSchema,
 } from "./lobby.schema";
 
@@ -24,6 +25,9 @@ export type Lobby = z.infer<typeof lobbySchema>;
 
 /** Input for creating a lobby, derived from {@link createLobbyInputSchema}. */
 export type CreateLobbyInput = z.infer<typeof createLobbyInputSchema>;
+
+/** Input for moving past a waiting screen, derived from {@link proceedLobbyInputSchema}. */
+export type ProceedLobbyInput = z.infer<typeof proceedLobbyInputSchema>;
 
 /** Input for joining a lobby, derived from {@link joinLobbyInputSchema}. */
 export type JoinLobbyInput = z.infer<typeof joinLobbyInputSchema>;

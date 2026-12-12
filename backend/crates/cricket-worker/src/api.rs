@@ -18,7 +18,7 @@ pub struct LobbyDto {
     pub code: String,
     /// The name the creator gave it.
     pub name: String,
-    /// `auction`, `xi-selection`, `league`, `playoffs` or `complete`.
+    /// `auction`, `auction-ended`, `xi-selection`, `xis-locked`, `league`, `playoffs` or `complete`.
     pub phase: String,
     /// `waiting`, `running` or `complete`.
     pub auction_status: String,
@@ -249,6 +249,10 @@ pub struct MatchScoreDto {
     pub away_runs: u32,
     /// Away wickets lost.
     pub away_wickets: u32,
+    /// Legal deliveries the home side faced, so the overs are this divided by six.
+    pub home_legal_balls: u32,
+    /// Legal deliveries the away side faced.
+    pub away_legal_balls: u32,
     /// The winner, or `null` for a tie.
     pub winner_franchise_id: Option<String>,
 }

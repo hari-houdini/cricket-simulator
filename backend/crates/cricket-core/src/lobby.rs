@@ -42,10 +42,16 @@ pub enum Phase {
     Waiting,
     /// The live auction is running, or has finished and the season is being set up.
     Auction,
-    /// The auction is over and every owner picks and locks a starting XI. Ends when every owner has
-    /// locked, or at the deadline, when the game fills the XIs that are not locked.
+    /// The last lot is sold. Every guest waits here until the admin opens XI selection.
+    #[serde(rename = "auction-ended")]
+    AuctionEnded,
+    /// The admin has opened XI selection: every owner picks and locks a starting XI. Ends when every
+    /// owner has locked, or at the deadline, when the game fills the XIs that are not locked.
     #[serde(rename = "xi-selection")]
     XiSelection,
+    /// Every XI is locked. Every guest waits here until the admin starts the season.
+    #[serde(rename = "xis-locked")]
+    XisLocked,
     /// The league is being played round by round.
     League,
     /// The playoff bracket is being played.
@@ -158,6 +164,8 @@ pub enum LobbyError {
     Substitution(SubstitutionError),
     /// A substitution is in progress, so the sim waits until it is confirmed or cancelled.
     SimPaused,
+    /// Only the lobby admin, the first guest to join, can move the lobby to its next phase.
+    NotAdmin(String),
     /// The auction refused the action.
     Auction(AuctionError),
     /// The league schedule could not be built from the template.
@@ -355,7 +363,11 @@ impl Lobby {
     /// @returns The round number.
     pub fn round(&self) -> u32 {
         match self.phase {
-            Phase::Waiting | Phase::Auction | Phase::XiSelection => 0,
+            Phase::Waiting
+            | Phase::Auction
+            | Phase::AuctionEnded
+            | Phase::XiSelection
+            | Phase::XisLocked => 0,
             Phase::League => self.league.last().map_or(0, |played| played.round),
             Phase::Playoffs => {
                 LEAGUE_ROUNDS
@@ -510,7 +522,7 @@ impl Lobby {
         self.auction = Some(auction);
         self.phase = Phase::Auction;
         let closed = self.settle_disconnected(at_ms)?;
-        self.finish_auction_if_complete(at_ms)?;
+        self.finish_auction_if_complete()?;
         Ok(closed)
     }
 
@@ -526,7 +538,7 @@ impl Lobby {
         auction
             .place_bid(guest_id, amount, at_ms)
             .map_err(LobbyError::Auction)?;
-        self.finish_auction_if_complete(at_ms)
+        self.finish_auction_if_complete()
     }
 
     /// Passes on the open lot.
@@ -545,7 +557,7 @@ impl Lobby {
             closed.push(outcome);
         }
         closed.extend(self.settle_disconnected(at_ms)?);
-        self.finish_auction_if_complete(at_ms)?;
+        self.finish_auction_if_complete()?;
         Ok(closed)
     }
 
@@ -561,7 +573,7 @@ impl Lobby {
             closed.push(outcome);
         }
         closed.extend(self.settle_disconnected(at_ms)?);
-        self.finish_auction_if_complete(at_ms)?;
+        self.finish_auction_if_complete()?;
         Ok(closed)
     }
 
@@ -583,7 +595,7 @@ impl Lobby {
         impact_player_id: Option<&str>,
     ) -> Result<(), LobbyError> {
         self.require_squads_phase()?;
-        let selecting = self.phase == Phase::XiSelection;
+        let selecting = matches!(self.phase, Phase::XiSelection | Phase::XisLocked);
         let entry = self.owner_entry_mut(guest_id)?;
         if selecting && entry.xi_locked {
             return Err(LobbyError::XiLocked);
@@ -1124,13 +1136,12 @@ impl Lobby {
     }
 
     /// Ends the auction once no lot is left. Builds every squad, then builds the league schedule
-    /// and starts the league. Owners who are still active keep their squads. Every other
+    /// and waits for the admin to open XI selection. Owners who are still active keep their squads. Every other
     /// franchise is a system squad, filled from the unsold pool and the released players.
     ///
-    /// @param at_ms - The current time, which starts the XI selection clock.
     /// @returns `Ok(())` once the squads are built, or immediately if the auction is still running.
     /// @throws Returns a {@link LobbyError} if a system squad cannot be filled or the schedule is invalid.
-    fn finish_auction_if_complete(&mut self, at_ms: u64) -> Result<(), LobbyError> {
+    fn finish_auction_if_complete(&mut self) -> Result<(), LobbyError> {
         let Some(auction) = self.auction.as_ref() else {
             return Ok(());
         };
@@ -1177,14 +1188,13 @@ impl Lobby {
         }
         self.squads = squads;
         self.schedule = lobby_schedule(&self.template, &self.id).map_err(LobbyError::Schedule)?;
-        // The season waits for every owner to lock a starting XI. With no owners, nobody can lock.
+        // The lobby waits for the admin to open XI selection. With no owners, nobody can lock.
         let has_owners = self
             .squads
             .iter()
             .any(|entry| entry.owner_guest_id.is_some());
         if has_owners {
-            self.phase = Phase::XiSelection;
-            self.xi_deadline_ms = Some(at_ms + XI_SELECTION_MS);
+            self.phase = Phase::AuctionEnded;
         } else {
             self.phase = Phase::League;
         }
@@ -1198,6 +1208,38 @@ impl Lobby {
         self.xi_deadline_ms
     }
 
+    /// The guest who can move the lobby to its next phase: the first to join.
+    ///
+    /// @returns The admin's guest ID, or `None` in a lobby with no guests.
+    pub fn admin_guest_id(&self) -> Option<&str> {
+        self.members.first().map(|member| member.guest_id.as_str())
+    }
+
+    /// Moves the lobby past a waiting screen. After the auction it opens XI selection and starts
+    /// its clock. After XI selection it starts the season. Only the admin can do either.
+    ///
+    /// @param guest_id - The guest asking.
+    /// @param at_ms - The current time, which starts the XI selection clock.
+    /// @returns `Ok(())` when the lobby has moved on.
+    /// @throws Returns {@link LobbyError::NotAdmin} for anyone but the admin, or {@link LobbyError::WrongPhase} when no waiting screen is showing.
+    pub fn proceed(&mut self, guest_id: &str, at_ms: u64) -> Result<(), LobbyError> {
+        if self.admin_guest_id() != Some(guest_id) {
+            return Err(LobbyError::NotAdmin(guest_id.to_string()));
+        }
+        match self.phase {
+            Phase::AuctionEnded => {
+                self.phase = Phase::XiSelection;
+                self.xi_deadline_ms = Some(at_ms + XI_SELECTION_MS);
+                Ok(())
+            }
+            Phase::XisLocked => {
+                self.phase = Phase::League;
+                Ok(())
+            }
+            phase => Err(LobbyError::WrongPhase { phase }),
+        }
+    }
+
     /// The owners who have locked their XI, in squad order.
     ///
     /// @returns Their guest IDs.
@@ -1209,7 +1251,7 @@ impl Lobby {
             .collect()
     }
 
-    /// Starts the league once every owner has locked, or the deadline has passed. At the deadline
+    /// Ends XI selection once every owner has locked, or the deadline has passed. At the deadline
     /// the game fills each XI that is not locked with a legal XI chosen at random, seeded by the
     /// lobby and the owner, and locks it.
     ///
@@ -1243,7 +1285,7 @@ impl Lobby {
             }
             entry.xi_locked = true;
         }
-        self.phase = Phase::League;
+        self.phase = Phase::XisLocked;
     }
 
     /// Checks the lobby is in the expected phase.
@@ -1267,7 +1309,10 @@ impl Lobby {
         if !self.league.is_empty() {
             return Err(LobbyError::XiLocked);
         }
-        if !matches!(self.phase, Phase::XiSelection | Phase::League) {
+        if !matches!(
+            self.phase,
+            Phase::XiSelection | Phase::XisLocked | Phase::League
+        ) {
             return Err(LobbyError::WrongPhase { phase: self.phase });
         }
         Ok(())
@@ -1377,6 +1422,13 @@ mod tests {
     /// Runs the auction to the end. Each lot is bid on, at base price, by the next of `bidders`
     /// who can still afford and need players, then the clock is advanced past the deadline. An
     /// empty list leaves every lot alone.
+    /// Has the admin open XI selection, if the lobby is waiting to. Other phases are left alone.
+    fn open_xi_selection(lobby: &mut Lobby) {
+        if let Some(admin) = lobby.admin_guest_id().map(str::to_string) {
+            let _ = lobby.proceed(&admin, 0);
+        }
+    }
+
     fn run_auction(lobby: &mut Lobby, bidders: &[&str]) {
         let mut now = 0u64;
         let mut turn = 0usize;
@@ -1492,6 +1544,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &[]);
+        open_xi_selection(&mut lobby);
 
         assert_eq!(lobby.squads().len(), 10);
         assert!(
@@ -1534,6 +1587,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
+        open_xi_selection(&mut lobby);
 
         let owned = lobby
             .squads()
@@ -1558,6 +1612,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
+        open_xi_selection(&mut lobby);
         let result = lobby.set_starting_xi("guest-a", vec!["x".to_string()], "x", "x", None);
         assert!(matches!(
             result,
@@ -1572,6 +1627,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &[]);
+        open_xi_selection(&mut lobby);
 
         let config = ModifierConfig::default();
         for round in 1..=LEAGUE_ROUNDS {
@@ -1605,11 +1661,20 @@ mod tests {
         let (ids, players, template) = seed();
         let mut lobby = new_lobby(ids, template);
         seat(&mut lobby, "guest-a", "csk");
+        seat(&mut lobby, "guest-b", "mi");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
 
+        assert_eq!(lobby.phase(), Phase::AuctionEnded);
+        assert!(lobby.xi_deadline_ms().is_none());
+        assert!(matches!(
+            lobby.proceed("guest-b", 5_000),
+            Err(LobbyError::NotAdmin(_))
+        ));
+        assert_eq!(lobby.phase(), Phase::AuctionEnded);
+        lobby.proceed("guest-a", 5_000).expect("the admin proceeds");
         assert_eq!(lobby.phase(), Phase::XiSelection);
-        assert!(lobby.xi_deadline_ms().is_some());
+        assert_eq!(lobby.xi_deadline_ms(), Some(5_000 + XI_SELECTION_MS));
         assert!(lobby.xi_locked_guests().is_empty());
         lobby
             .advance_clock(60_000, &ModifierConfig::default())
@@ -1619,12 +1684,13 @@ mod tests {
     }
 
     #[test]
-    fn the_last_owner_to_lock_starts_the_league_and_cannot_lock_twice() {
+    fn the_last_owner_to_lock_ends_xi_selection_and_the_admin_starts_the_league() {
         let (ids, players, template) = seed();
         let mut lobby = new_lobby(ids, template);
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
+        open_xi_selection(&mut lobby);
         let squad = lobby
             .squads()
             .iter()
@@ -1644,8 +1710,20 @@ mod tests {
             .set_starting_xi("guest-a", legal.clone(), &legal[0], &legal[1], Some(&bench))
             .expect("locks");
 
-        assert_eq!(lobby.phase(), Phase::League);
+        assert_eq!(lobby.phase(), Phase::XisLocked);
         assert_eq!(lobby.xi_locked_guests(), vec!["guest-a".to_string()]);
+        assert!(matches!(
+            lobby.set_starting_xi("guest-a", legal.clone(), &legal[0], &legal[1], None),
+            Err(LobbyError::XiLocked)
+        ));
+        lobby
+            .proceed("guest-a", 9)
+            .expect("the admin starts the season");
+        assert_eq!(lobby.phase(), Phase::League);
+        assert!(matches!(
+            lobby.proceed("guest-a", 10),
+            Err(LobbyError::WrongPhase { .. })
+        ));
         let stored = lobby
             .squads()
             .iter()
@@ -1663,6 +1741,7 @@ mod tests {
         seat(&mut lobby, "guest-b", "mi");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a", "guest-b"]);
+        open_xi_selection(&mut lobby);
         let deadline = lobby.xi_deadline_ms().expect("a deadline");
 
         lobby
@@ -1673,7 +1752,7 @@ mod tests {
             .advance_clock(deadline, &ModifierConfig::default())
             .expect("deadline read");
 
-        assert_eq!(lobby.phase(), Phase::League);
+        assert_eq!(lobby.phase(), Phase::XisLocked);
         assert_eq!(lobby.xi_locked_guests().len(), 2);
         for entry in lobby.squads().iter().filter(|e| e.owner_guest_id.is_some()) {
             let xi = entry.starting_xi.as_ref().expect("an XI was filled");
@@ -1695,6 +1774,7 @@ mod tests {
         seat(&mut lobby, "guest-b", "mi");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a", "guest-b"]);
+        open_xi_selection(&mut lobby);
         let squad = lobby
             .squads()
             .iter()
@@ -1721,6 +1801,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
+        open_xi_selection(&mut lobby);
         let owned = lobby
             .squads
             .iter_mut()
@@ -1730,6 +1811,7 @@ mod tests {
             .players
             .retain(|player| player.role != Role::WicketKeeper);
         lobby.settle_xi_selection(u64::MAX);
+        open_xi_selection(&mut lobby);
 
         assert!(matches!(
             lobby.advance(&ModifierConfig::default()),
@@ -1800,6 +1882,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
+        open_xi_selection(&mut lobby);
 
         let squad = lobby
             .squads()
@@ -1811,6 +1894,7 @@ mod tests {
         lobby
             .set_starting_xi("guest-a", legal.clone(), &legal[0], &legal[1], None)
             .expect("XI saved");
+        open_xi_selection(&mut lobby);
 
         // Same role as the player leaving, so the XI stays legal after the swap. Leadership is
         // in the first two places, so the player leaving is taken from later in the order.
@@ -1878,6 +1962,7 @@ mod tests {
         lobby.start_auction(players, 0).expect("auction starts");
         let guests: Vec<&str> = owners.iter().map(|(guest, _)| *guest).collect();
         run_auction(&mut lobby, &guests);
+        open_xi_selection(&mut lobby);
         for (guest, _) in owners {
             let squad = lobby
                 .squads()
@@ -1890,6 +1975,10 @@ mod tests {
                 .set_starting_xi(guest, legal.clone(), &legal[0], &legal[1], None)
                 .expect("XI saved");
         }
+        let admin = lobby.admin_guest_id().expect("an admin").to_string();
+        lobby
+            .proceed(&admin, 0)
+            .expect("the admin starts the season");
         lobby
             .advance(&ModifierConfig::default())
             .expect("first match plays");
@@ -2036,6 +2125,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &[]);
+        open_xi_selection(&mut lobby);
 
         let config = ModifierConfig::default();
         for fixture in lobby.schedule().to_vec() {
@@ -2054,6 +2144,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &[]);
+        open_xi_selection(&mut lobby);
         lobby
     }
 
@@ -2191,6 +2282,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
+        open_xi_selection(&mut lobby);
         let owned = lobby
             .squads
             .iter_mut()
@@ -2200,6 +2292,7 @@ mod tests {
             .players
             .retain(|player| player.role != Role::WicketKeeper);
         lobby.settle_xi_selection(u64::MAX);
+        open_xi_selection(&mut lobby);
         let config = ModifierConfig::default();
         lobby.advance_clock(0, &config).expect("clock starts");
 

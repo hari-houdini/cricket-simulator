@@ -94,15 +94,33 @@ export const DEBUG_SCENARIOS: readonly DebugScenario[] = array(
   },
   {
     id: "auction-complete",
-    title: "Auction: complete",
+    title: "Auction ended: you are the admin",
     description:
-      "Every lot is settled and the squads are full. Nobody has named a starting XI yet.",
+      "Every lot is settled and the squads are full. You are the admin, so you open XI selection.",
+  },
+  {
+    id: "auction-complete-waiting",
+    title: "Auction ended: waiting for the admin",
+    description:
+      "The same screen as another owner sees it: you wait for the admin to open XI selection.",
   },
   {
     id: "xi-picker",
     title: "Pick your starting XI",
     description:
       "The auction is over and the squads are full. Everyone but you has saved an XI.",
+  },
+  {
+    id: "xis-locked",
+    title: "XIs locked: you are the admin",
+    description:
+      "Every owner has locked an XI. You are the admin, so you start the season.",
+  },
+  {
+    id: "xis-locked-waiting",
+    title: "XIs locked: waiting for the admin",
+    description:
+      "The same screen as another owner sees it: you wait for the admin to start the season.",
   },
   {
     id: "league",
@@ -435,6 +453,9 @@ async function auctionSubstate(id: string, context: Context): Promise<string> {
     await runAuction(context, lobby.code, lobby.guests);
     return lobby.code;
   }
+  if (id === "auction-complete-waiting") {
+    return (await endedAuction(context, false)).code;
+  }
   const { code } = await startedAuction(context);
   switch (id) {
     case "auction":
@@ -487,27 +508,70 @@ async function auctionSubstate(id: string, context: Context): Promise<string> {
 }
 
 /**
- * Builds a lobby up to the auction's end and saves an XI for the owners listed.
+ * Builds a lobby and plays its auction to the end, which leaves it on the auction-ended screen.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param adminIsYou - Whether the viewer is the lobby admin.
+ * @returns The lobby code and every owner's guest ID.
+ */
+async function endedAuction(
+  context: Context,
+  adminIsYou: boolean,
+): Promise<{ code: string; guests: readonly string[] }> {
+  const lobby = await openLobby(context, {
+    adminIsYou,
+    lockedBots: BOTS.length,
+    youLock: true,
+  });
+  await context.api.startAuction({
+    code: lobby.code,
+    guestId: context.guestId,
+  });
+  await runAuction(context, lobby.code, lobby.guests);
+  return lobby;
+}
+
+/**
+ * Has the lobby admin, its first owner, move the lobby past its waiting screen.
+ *
+ * @param api - The game API.
+ * @param code - The lobby code.
+ */
+async function adminProceeds(api: GameApi, code: string): Promise<void> {
+  const admin = (await api.getLobby(code)).owners[0]?.guestId;
+  if (!admin) {
+    throw new Error("The lobby has no admin.");
+  }
+  await api.proceed({ code, guestId: admin });
+}
+
+/**
+ * Builds a lobby up to the auction's end, opens XI selection, and saves an XI for the owners
+ * listed. Then, if asked, the admin starts the season.
  *
  * @param context - The API, the viewer and the clock.
  * @param saveFor - Which owners save an XI: everyone, or everyone but the viewer.
+ * @param options.adminIsYou - Whether the viewer is the lobby admin. Defaults to true.
+ * @param options.start - Whether the admin starts the season once every XI is locked. Defaults to true.
  * @returns The lobby code.
  */
 async function toSeasonStart(
   context: Context,
   saveFor: "everyone" | "others",
+  options: { readonly adminIsYou?: boolean; readonly start?: boolean } = {},
 ): Promise<string> {
-  const { code, guests } = await openLobby(context, {
-    adminIsYou: true,
-    lockedBots: BOTS.length,
-    youLock: true,
-  });
-  await context.api.startAuction({ code, guestId: context.guestId });
-  await runAuction(context, code, guests);
+  const { code, guests } = await endedAuction(
+    context,
+    options.adminIsYou ?? true,
+  );
+  await adminProceeds(context.api, code);
   for (const guestId of guests) {
     if (saveFor === "everyone" || guestId !== context.guestId) {
       await saveLegalXi(context.api, code, guestId);
     }
+  }
+  if (saveFor === "everyone" && (options.start ?? true)) {
+    await adminProceeds(context.api, code);
   }
   return code;
 }
@@ -578,10 +642,20 @@ export async function runDebugScenario(
     case "auction-squad-full":
     case "auction-purse-empty":
     case "auction-complete":
+    case "auction-complete-waiting":
       code = await auctionSubstate(id, context);
       break;
     case "xi-picker":
       code = await toSeasonStart(context, "others");
+      break;
+    case "xis-locked":
+      code = await toSeasonStart(context, "everyone", { start: false });
+      break;
+    case "xis-locked-waiting":
+      code = await toSeasonStart(context, "everyone", {
+        adminIsYou: false,
+        start: false,
+      });
       break;
     case "league":
       code = await toSeasonStart(context, "everyone");

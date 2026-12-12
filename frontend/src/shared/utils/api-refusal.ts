@@ -25,6 +25,7 @@ import {
   LobbyFullError,
   LobbyNotFoundError,
   MatchNotFoundError,
+  NotAdminError,
   NotAnOwnerError,
   SquadNotReadyError,
   SubstitutionBlockedError,
@@ -139,6 +140,8 @@ export function refusalError(refusal: Refusal, context: RefusalContext): Error {
       return new FranchiseNotFoundError(context.franchiseId);
     case "FranchiseTakenError":
       return new FranchiseTakenError(context.franchiseId);
+    case "NotAdminError":
+      return new NotAdminError(context.guestId);
     case "NotAnOwnerError":
       return new NotAnOwnerError(context.guestId);
     case "FranchiseClaimClosedError":

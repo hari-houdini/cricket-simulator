@@ -106,6 +106,15 @@ pub fn parse(
                 },
             )
         }
+        ("POST", ["api", "lobbies", code, "proceed"]) => {
+            let input: GuestBody = parse_body(body)?;
+            lobby(
+                code,
+                Operation::Proceed {
+                    guest_id: guest_id(&input.guest_id)?,
+                },
+            )
+        }
         ("GET", ["api", "lobbies", code, "auction"]) => lobby(code, Operation::GetAuction),
         ("POST", ["api", "lobbies", code, "auction", "bids"]) => {
             let input: BidBody = parse_body(body)?;

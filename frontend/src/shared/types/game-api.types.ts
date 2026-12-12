@@ -12,6 +12,7 @@ import type {
   CreateLobbyInput,
   JoinLobbyInput,
   Lobby,
+  ProceedLobbyInput,
 } from "./lobby.types";
 import type { Playoffs } from "./playoffs.types";
 import type {
@@ -49,6 +50,12 @@ export type GameApi = {
    * Joining and claiming close when it starts.
    */
   readonly startAuction: (input: StartAuctionInput) => Promise<Lobby>;
+  /**
+   * Moves the lobby past a waiting screen: opens XI selection after the auction, or starts the
+   * season once every XI is locked. Only the lobby admin, the first owner, may. Rejects with
+   * `NotAdminError` for anyone else and `WrongPhaseError` when no waiting screen is showing.
+   */
+  readonly proceed: (input: ProceedLobbyInput) => Promise<Lobby>;
   /**
    * Reads the auction state. Rejects with `AuctionNotStartedError` before the
    * auction starts. Reading also settles any lot whose timer has run out.

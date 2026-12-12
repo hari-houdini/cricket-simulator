@@ -225,6 +225,8 @@ describe("matchLogFor", () => {
     homeWickets: 3,
     awayRuns: 150,
     awayWickets: 10,
+    homeLegalBalls: 120,
+    awayLegalBalls: 120,
     winnerFranchiseId: "csk",
   };
 

@@ -77,6 +77,19 @@ export class NotAnOwnerError extends Error {
 }
 
 /**
+ * Thrown when a guest who is not the lobby admin tries to move the lobby to its next phase.
+ */
+export class NotAdminError extends Error {
+  /**
+   * @param guestId - The guest who is not the admin.
+   */
+  constructor(guestId: string) {
+    super(`Guest "${guestId}" is not the admin of this lobby.`);
+    this.name = "NotAdminError";
+  }
+}
+
+/**
  * Thrown when a franchise is claimed outside the auction phase. A lobby is
  * created in the auction phase, so this only fires once the season has moved on.
  */

@@ -40,3 +40,36 @@ export async function playSoloAuction(
   // One read settles the final lot and marks the auction complete.
   await api.getAuction(code);
 }
+
+/**
+ * Has the lobby admin, its first owner, open XI selection if the lobby is waiting on the
+ * auction-ended screen. Does nothing in any other phase.
+ *
+ * @param api - The game API under test.
+ * @param code - The lobby code.
+ */
+export async function openXiSelection(
+  api: GameApi,
+  code: string,
+): Promise<void> {
+  const lobby = await api.getLobby(code);
+  const admin = lobby.owners[0]?.guestId;
+  if (admin && lobby.phase === "auction-ended") {
+    await api.proceed({ code, guestId: admin });
+  }
+}
+
+/**
+ * Has the lobby admin start the season if the lobby is waiting on the XIs-locked screen. Does
+ * nothing in any other phase.
+ *
+ * @param api - The game API under test.
+ * @param code - The lobby code.
+ */
+export async function startSeason(api: GameApi, code: string): Promise<void> {
+  const lobby = await api.getLobby(code);
+  const admin = lobby.owners[0]?.guestId;
+  if (admin && lobby.phase === "xis-locked") {
+    await api.proceed({ code, guestId: admin });
+  }
+}

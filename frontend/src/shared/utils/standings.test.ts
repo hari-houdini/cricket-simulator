@@ -35,6 +35,8 @@ function fixture(
             homeWickets: 5,
             awayRuns: result.awayRuns,
             awayWickets: 5,
+            homeLegalBalls: 120,
+            awayLegalBalls: 120,
             winnerFranchiseId: result.winner,
           },
   };

@@ -17,6 +17,7 @@ import {
   LobbyFullError,
   LobbyNotFoundError,
   MatchNotFoundError,
+  NotAdminError,
   NotAnOwnerError,
   SquadNotReadyError,
   WrongPhaseError,
@@ -57,6 +58,9 @@ describe("refusalError", () => {
     ).toBeInstanceOf(FranchiseTakenError);
     expect(refusalError(refusal("NotAnOwnerError"), context)).toBeInstanceOf(
       NotAnOwnerError,
+    );
+    expect(refusalError(refusal("NotAdminError"), context)).toBeInstanceOf(
+      NotAdminError,
     );
     expect(
       refusalError(refusal("FranchiseClaimClosedError"), context),

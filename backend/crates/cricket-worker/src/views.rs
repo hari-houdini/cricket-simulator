@@ -28,7 +28,9 @@ use crate::errors::{ApiError, from_lobby};
 pub fn lobby(lobby: &Lobby) -> LobbyDto {
     let phase = match lobby.phase() {
         Phase::Waiting | Phase::Auction => "auction",
+        Phase::AuctionEnded => "auction-ended",
         Phase::XiSelection => "xi-selection",
+        Phase::XisLocked => "xis-locked",
         Phase::League => "league",
         Phase::Playoffs => "playoffs",
         Phase::Complete => "complete",
@@ -290,17 +292,23 @@ pub fn score(outcome: &MatchOutcome) -> MatchScoreDto {
         regular
             .iter()
             .find(|innings| innings.batting_franchise_id == franchise)
-            .map_or((0, 0), |innings| {
-                (innings.total_runs, innings.total_wickets)
+            .map_or((0, 0, 0), |innings| {
+                (
+                    innings.total_runs,
+                    innings.total_wickets,
+                    innings.legal_balls,
+                )
             })
     };
-    let (home_runs, home_wickets) = for_side(&outcome.home_id);
-    let (away_runs, away_wickets) = for_side(&outcome.away_id);
+    let (home_runs, home_wickets, home_legal_balls) = for_side(&outcome.home_id);
+    let (away_runs, away_wickets, away_legal_balls) = for_side(&outcome.away_id);
     MatchScoreDto {
         home_runs,
         home_wickets,
         away_runs,
         away_wickets,
+        home_legal_balls,
+        away_legal_balls,
         winner_franchise_id: outcome.winner_id.clone(),
     }
 }

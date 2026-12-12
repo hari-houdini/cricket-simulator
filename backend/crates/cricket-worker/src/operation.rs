@@ -42,6 +42,12 @@ pub enum Operation {
         /// The guest starting it.
         guest_id: String,
     },
+    /// Moves the lobby past a waiting screen: opens XI selection after the auction, or starts the
+    /// season after XI selection. Admin only.
+    Proceed {
+        /// The guest asking.
+        guest_id: String,
+    },
     /// Reads the auction.
     GetAuction,
     /// Places a bid on the open lot.

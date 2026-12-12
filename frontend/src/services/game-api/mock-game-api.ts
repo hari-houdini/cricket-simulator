@@ -37,6 +37,7 @@ import {
   joinLobbyInputSchema,
   lobbyCodeSchema,
   lobbySchema,
+  proceedLobbyInputSchema,
 } from "../../shared/types/lobby.schema";
 import type {
   Lobby,
@@ -80,9 +81,11 @@ import {
   LobbyFullError,
   LobbyNotFoundError,
   MatchNotFoundError,
+  NotAdminError,
   NotAnOwnerError,
   SquadNotReadyError,
   SubstitutionBlockedError,
+  WrongPhaseError,
   XiBlockedError,
   XiLockedError,
 } from "../../shared/utils/game-api.errors";
@@ -337,9 +340,9 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
     const lobby = findLobby(code);
     lobby.auctionStatus = stored.auction.status;
     if (stored.auction.status === "complete" && lobby.phase === "auction") {
-      // The season waits for every owner to lock a starting XI (docs/adr/0012-starting-xi-selection.md).
-      lobby.phase = "xi-selection";
-      lobby.xiDeadlineMs = now() + XI_SELECTION_SECONDS * 1000;
+      // The lobby waits on the auction-ended screen until the admin opens XI selection, which
+      // starts the XI clock (docs/adr/0012-starting-xi-selection.md).
+      lobby.phase = "auction-ended";
     }
     return stored;
   }
@@ -510,7 +513,7 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
   /**
    * Ends XI selection once every owner has locked, or the deadline has passed. At the deadline the
    * game fills the places an owner left empty at random, seeded by the lobby code and guest, and
-   * locks that XI. Then the league starts.
+   * locks that XI. Then the lobby waits on the XIs-locked screen for the admin to start the season.
    *
    * @param code - A normalised lobby code.
    * @param lobby - The stored lobby.
@@ -548,7 +551,7 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
       }
       choices.xiLocked = true;
     }
-    lobby.phase = "league";
+    lobby.phase = "xis-locked";
   }
 
   /**
@@ -1152,6 +1155,36 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
       return lobbyResponse(lobby);
     },
 
+    async proceed(rawInput) {
+      const input = proceedLobbyInputSchema.parse({
+        ...rawInput,
+        code: normalizeCode(rawInput.code),
+      });
+      const lobby = findLobby(input.code);
+      if (!lobby.owners.some((owner) => owner.guestId === input.guestId)) {
+        throw new NotAnOwnerError(input.guestId);
+      }
+      // The admin is the first owner, the guest who created the lobby.
+      if (lobby.owners[0]?.guestId !== input.guestId) {
+        throw new NotAdminError(input.guestId);
+      }
+      if (auctionsByCode.has(input.code)) {
+        settledAuction(input.code);
+      }
+      settleXiSelection(input.code, lobby);
+      if (lobby.phase === "auction-ended") {
+        lobby.phase = "xi-selection";
+        lobby.xiDeadlineMs = now() + XI_SELECTION_SECONDS * 1000;
+      } else if (lobby.phase === "xis-locked") {
+        lobby.phase = "league";
+        // Starts the season clock, so the first match is one interval away.
+        settleSeason(input.code);
+      } else {
+        throw new WrongPhaseError();
+      }
+      return lobbyResponse(lobby);
+    },
+
     async getLineups(rawCode) {
       const code = normalizeCode(rawCode);
       return findLobby(code).owners.map((owner) => {
@@ -1346,6 +1379,9 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
       if (isXiLocked(completed.round)) {
         throw new XiLockedError(input.code);
       }
+      if (findLobby(input.code).phase === "auction-ended") {
+        throw new SquadNotReadyError(input.code);
+      }
 
       const selection = {
         playerIds: input.playerIds,
@@ -1357,8 +1393,8 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
         throw new XiBlockedError(block);
       }
       if (
-        findLobby(input.code).phase === "xi-selection" &&
-        completed.choices.xiLocked
+        completed.choices.xiLocked &&
+        findLobby(input.code).phase !== "league"
       ) {
         throw new XiLockedError(input.code);
       }

@@ -21,6 +21,7 @@ import {
   joinLobbyInputSchema,
   lobbyCodeSchema,
   lobbySchema,
+  proceedLobbyInputSchema,
 } from "../../shared/types/lobby.schema";
 import { playoffsSchema } from "../../shared/types/playoffs.schema";
 import { refusalSchema } from "../../shared/types/refusal.schema";
@@ -249,6 +250,20 @@ export function createHttpGameApi(options: HttpGameApiOptions): GameApi {
         {
           method: "POST",
           suffix: "/auction/start",
+          body: { guestId: parsed.guestId },
+          guestId: parsed.guestId,
+        },
+        lobbySchema,
+      );
+    },
+
+    proceed: async (input) => {
+      const parsed = parseLobbyInput(proceedLobbyInputSchema, input);
+      return lobbyCall(
+        parsed.code,
+        {
+          method: "POST",
+          suffix: "/proceed",
           body: { guestId: parsed.guestId },
           guestId: parsed.guestId,
         },

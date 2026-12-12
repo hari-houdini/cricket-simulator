@@ -14,3 +14,9 @@ export const INNINGS_NOISE_RUNS = 20;
 /** Wickets lost in an innings: the fewest and the most. */
 export const MIN_WICKETS = 4;
 export const MAX_WICKETS = 10;
+
+/** Legal deliveries in a full innings: twenty overs of six. */
+export const MAX_INNINGS_BALLS = 120;
+
+/** The fewest legal deliveries a mock innings can last when it ends early. */
+export const MIN_EARLY_INNINGS_BALLS = 60;

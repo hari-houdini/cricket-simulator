@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { SQUAD_SIZE } from "../../shared/const/auction.const";
-import { visuallyHidden } from "../../shared/const/visually-hidden.styles";
 import { formatLakhs } from "../../shared/utils/format-money";
+import { PhaseGate } from "../PhaseGate/PhaseGate";
 import { styles } from "./AuctionEnded.styles";
 
 /** The props for {@link AuctionEnded}. */
@@ -19,7 +19,13 @@ type AuctionEndedProps = {
   readonly purseLakhs: number;
   /** How many owners are in the lobby. */
   readonly owners: number;
-  /** Opens the XI selection screen. */
+  /** Whether the viewer is the lobby admin, the only guest who can open XI selection. */
+  readonly isAdmin: boolean;
+  /** The admin's name, shown to everyone else while they wait. */
+  readonly adminName: string;
+  /** Whether the admin's request is in flight. */
+  readonly pending: boolean;
+  /** Opens XI selection for the whole lobby. Only the admin's button calls it. */
   readonly onProceed: () => void;
 };
 
@@ -94,11 +100,11 @@ function HammerArt() {
 }
 
 /**
- * The screen an owner sees when the last lot is sold: a gavel strikes, the
- * squad's numbers are shown, and one button opens the Playing XI screen. It is
- * a gate, so nothing else is on the page, and the button is the only action.
+ * The screen the lobby holds on when the last lot is sold: a gavel strikes, the owner's numbers
+ * are shown, and the admin's one button opens XI selection for everyone. Every other owner waits
+ * here and sees who they are waiting for.
  *
- * @param props - The lobby, the owner's numbers and the proceed handler.
+ * @param props - The lobby, the owner's numbers, who the viewer is, and the proceed handler.
  * @returns The screen.
  */
 export function AuctionEnded({
@@ -108,64 +114,32 @@ export function AuctionEnded({
   spentLakhs,
   purseLakhs,
   owners,
+  isAdmin,
+  adminName,
+  pending,
   onProceed,
 }: AuctionEndedProps) {
-  const facts = [
-    { label: "Your squad", value: `${squadSize} of ${SQUAD_SIZE}` },
-    { label: "You spent", value: formatLakhs(spentLakhs) },
-    { label: "Purse left", value: formatLakhs(purseLakhs) },
-    { label: "Owners", value: String(owners) },
-  ];
   return (
-    <div {...stylex.props(styles.wrap)}>
-      <section aria-labelledby="ended-title" {...stylex.props(styles.card)}>
-        <p {...stylex.props(styles.pill)}>
-          <span {...stylex.props(visuallyHidden.hidden)}>Status: </span>
-          Auction closed
-        </p>
-        <HammerArt />
-        <h1 id="ended-title" {...stylex.props(styles.title)}>
-          The auction is over
-        </h1>
-        <p {...stylex.props(styles.message)}>
-          Every squad is full. Next, name your starting XI and an impact player.
-          You will have 2 minutes to lock it.
-        </p>
-        <dl {...stylex.props(styles.facts)}>
-          {facts.map((fact) => (
-            <div key={fact.label} {...stylex.props(styles.fact)}>
-              <dt {...stylex.props(styles.factLabel)}>{fact.label}</dt>
-              <dd {...stylex.props(styles.factValue)}>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <button
-          type="button"
-          onClick={onProceed}
-          {...stylex.props(styles.button)}
-        >
-          Pick your Playing XI
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 18 18"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M3 9h11M10 4l5 5-5 5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <p {...stylex.props(styles.note)}>
-          {lobbyName} · lobby {code}
-        </p>
-      </section>
-    </div>
+    <PhaseGate
+      titleId="ended-title"
+      label="Auction closed"
+      art={<HammerArt />}
+      title="The auction is over"
+      adminMessage="Every squad is full. When you are ready, open XI selection. Each owner then names a starting XI and an impact player, and has 2 minutes to lock it."
+      waitingMessage="Every squad is full. Next, each owner names a starting XI and an impact player, with 2 minutes to lock it."
+      facts={[
+        { label: "Your squad", value: `${squadSize} of ${SQUAD_SIZE}` },
+        { label: "You spent", value: formatLakhs(spentLakhs) },
+        { label: "Purse left", value: formatLakhs(purseLakhs) },
+        { label: "Owners", value: String(owners) },
+      ]}
+      isAdmin={isAdmin}
+      adminName={adminName}
+      actionLabel="Pick your Playing XI"
+      waitingFor="open XI selection"
+      pending={pending}
+      onProceed={onProceed}
+      note={`${lobbyName} · lobby ${code}`}
+    />
   );
 }

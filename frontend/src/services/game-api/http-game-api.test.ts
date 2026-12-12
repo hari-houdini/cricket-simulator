@@ -205,6 +205,8 @@ describe("createHttpGameApi standings, matches and live events", () => {
         homeWickets: 5,
         awayRuns: 140,
         awayWickets: 10,
+        homeLegalBalls: 120,
+        awayLegalBalls: 120,
         winnerFranchiseId: "csk",
       },
     };

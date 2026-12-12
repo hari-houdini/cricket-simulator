@@ -3,7 +3,11 @@ import { LAST_ROUND } from "../../shared/const/lobby.const";
 import { advanceMatches, ROUND_MATCHES } from "./advance-steps.mock";
 import { legalXiSelection } from "./legal-xi.mock";
 import { createMockGameApi } from "./mock-game-api";
-import { playSoloAuction } from "./solo-auction.mock";
+import {
+  openXiSelection,
+  playSoloAuction,
+  startSeason,
+} from "./solo-auction.mock";
 
 const asha = { guestId: "asha", displayName: "Asha" };
 
@@ -55,6 +59,7 @@ type Game = Awaited<ReturnType<typeof setUpSoloLobby>>;
  */
 async function completeSoloAuction(game: Game) {
   await playSoloAuction(game.api, game.code, asha.guestId, game.advance);
+  await openXiSelection(game.api, game.code);
 }
 
 /**
@@ -73,6 +78,7 @@ async function saveLegalXi(game: Game) {
     guestId: asha.guestId,
     ...selection,
   });
+  await startSeason(game.api, game.code);
 }
 
 /**

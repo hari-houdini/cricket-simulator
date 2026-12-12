@@ -520,3 +520,54 @@ export const crossbeam = stylex.defineVars({
   /** The rail's width on wide screens. */
   widthRail: "21.5rem",
 });
+
+/**
+ * The league screen's neumorphic palette, from the diagonal-pill prototype. Carbon is the dark
+ * surface family: wells are carbon 0, raised cards carbon 2. Every text colour is at least 4.5:1
+ * on the carbon it sits on.
+ */
+export const league = stylex.defineVars({
+  /** The deepest well: inset rows and chips. */
+  carbon0: "#08090b",
+  /** The page under the cards. */
+  carbon1: "#0d0f12",
+  /** A raised card. */
+  carbon2: "#14171c",
+  /** A pill and a raised button's top. */
+  carbon3: "#1b1f25",
+  /** A tag. */
+  carbon4: "#262b33",
+  /** Secondary text. 7.9:1 on carbon 2. */
+  chalk2: "#a9afba",
+  /** Tertiary text. 6.1:1 on carbon 2. */
+  chalk3: "#8e95a1",
+  /** The glass edge. */
+  glassLine: "rgba(255, 255, 255, 0.09)",
+  /** The glass fill. */
+  glass: "rgba(255, 255, 255, 0.045)",
+  /** The dark half of a raised shadow. */
+  shadeDark: "rgba(0, 0, 0, 0.42)",
+  /** The light half of a raised shadow. */
+  shadeLight: "rgba(255, 255, 255, 0.028)",
+  /** The in-play chip. */
+  papaya: "#ff8000",
+  /** Ink on papaya. */
+  papayaInk: "#1f0f00",
+  /** The paused chip and the pause ring. */
+  giallo: "#ffd100",
+  /** Ink on giallo. */
+  gialloInk: "#1c1600",
+  /** The raised surface of a button. */
+  gradientButton: "linear-gradient(145deg, #1d2127, #13161a)",
+  /** A raised button or card: dark drop shadow and a faint light one. */
+  shadowRaised:
+    "5px 5px 12px rgba(0, 0, 0, 0.42), -3px -3px 10px rgba(255, 255, 255, 0.028)",
+  /** A raised card. */
+  shadowCard:
+    "5px 5px 12px rgba(0, 0, 0, 0.5), -2px -2px 8px rgba(255, 255, 255, 0.028)",
+  /** An inset well. */
+  shadowWell:
+    "inset 3px 3px 8px rgba(0, 0, 0, 0.55), inset -2px -2px 6px rgba(255, 255, 255, 0.028)",
+  /** The easing the screen moves on. */
+  easeOut: "cubic-bezier(0.16, 1, 0.3, 1)",
+});

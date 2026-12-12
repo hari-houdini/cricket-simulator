@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import { styles } from "./Drawer.styles";
 
 /** What a Tab press can reach inside the drawer. */
-const FOCUSABLE = 'button:not([disabled]), [tabindex="0"]';
+const FOCUSABLE = 'button:not([disabled]), [tabindex="0"], summary';
 
 /** The props for {@link Drawer}. */
 type DrawerProps = {
@@ -25,6 +25,10 @@ type DrawerProps = {
   readonly onClose: () => void;
   /** The content, which scrolls under the heading. */
   readonly children: ReactNode;
+  /** The label on the close button. Defaults to "Close". */
+  readonly closeLabel?: string;
+  /** Pinned under the scrolling content, for the actions that finish the task. */
+  readonly footer?: ReactNode;
 };
 
 /**
@@ -38,7 +42,14 @@ type DrawerProps = {
  * @param props - The title, the opener, the close handler and the content.
  * @returns The backdrop and the dialog, or `null` during server render.
  */
-export function Drawer({ title, opener, onClose, children }: DrawerProps) {
+export function Drawer({
+  title,
+  opener,
+  onClose,
+  children,
+  closeLabel = "Close",
+  footer,
+}: DrawerProps) {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -121,7 +132,7 @@ export function Drawer({ title, opener, onClose, children }: DrawerProps) {
             onClick={onClose}
             {...stylex.props(styles.close)}
           >
-            Close
+            {closeLabel}
           </button>
         </div>
         {/* The body scrolls, so it takes a keyboard stop to be scrolled without a mouse. */}
@@ -129,6 +140,7 @@ export function Drawer({ title, opener, onClose, children }: DrawerProps) {
         <section tabIndex={0} aria-label={title} {...stylex.props(styles.body)}>
           {children}
         </section>
+        {footer ? <div {...stylex.props(styles.foot)}>{footer}</div> : null}
       </div>
     </>,
     document.body,

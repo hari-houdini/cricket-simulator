@@ -6,7 +6,7 @@ import {
   LEAGUE_ROUNDS,
 } from "../const/league.const";
 import { LAST_ROUND } from "../const/lobby.const";
-import { MAX_WICKETS } from "../const/match.const";
+import { MAX_INNINGS_BALLS, MAX_WICKETS } from "../const/match.const";
 import {
   franchiseIdSchema,
   guestIdSchema,
@@ -22,6 +22,10 @@ export const matchScoreSchema = object({
   homeWickets: number().int().min(0).max(MAX_WICKETS),
   awayRuns: number().int().min(0),
   awayWickets: number().int().min(0).max(MAX_WICKETS),
+  /** Legal deliveries the home side faced. The overs shown are this over six. */
+  homeLegalBalls: number().int().min(0).max(MAX_INNINGS_BALLS),
+  /** Legal deliveries the away side faced. */
+  awayLegalBalls: number().int().min(0).max(MAX_INNINGS_BALLS),
   winnerFranchiseId: franchiseIdSchema.nullable(),
 });
 

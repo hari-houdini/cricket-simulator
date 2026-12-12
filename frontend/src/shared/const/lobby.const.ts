@@ -24,7 +24,9 @@ export const LAST_ROUND = 18;
  */
 export const LOBBY_PHASE_LABELS = {
   auction: "Auction",
+  "auction-ended": "Auction over",
   "xi-selection": "Picking XIs",
+  "xis-locked": "XIs locked",
   league: "League",
   playoffs: "Playoffs",
   complete: "Complete",

@@ -6,12 +6,22 @@ import {
 } from "../../shared/const/league.const";
 import { LAST_ROUND } from "../../shared/const/lobby.const";
 import { XI_SELECTION_SECONDS } from "../../shared/const/squad.const";
-import { LeagueNotStartedError } from "../../shared/utils/game-api.errors";
+import {
+  LeagueNotStartedError,
+  NotAdminError,
+  NotAnOwnerError,
+  WrongPhaseError,
+  XiLockedError,
+} from "../../shared/utils/game-api.errors";
 import { startingXiBlock } from "../../shared/utils/squad-rules";
 import { advanceMatches } from "./advance-steps.mock";
 import { legalXiSelection } from "./legal-xi.mock";
 import { createMockGameApi } from "./mock-game-api";
-import { playSoloAuction } from "./solo-auction.mock";
+import {
+  openXiSelection,
+  playSoloAuction,
+  startSeason,
+} from "./solo-auction.mock";
 
 const asha = { guestId: "asha", displayName: "Asha" };
 
@@ -64,6 +74,7 @@ type Game = Awaited<ReturnType<typeof setUpSoloLobby>>;
  */
 async function completeSoloAuction(game: Game) {
   await playSoloAuction(game.api, game.code, asha.guestId, game.advance);
+  await openXiSelection(game.api, game.code);
 }
 
 /**
@@ -82,6 +93,7 @@ async function saveLegalXi(game: Game) {
     guestId: asha.guestId,
     ...selection,
   });
+  await startSeason(game.api, game.code);
 }
 
 describe("mock league", () => {
@@ -103,16 +115,51 @@ describe("mock league", () => {
     );
   });
 
-  it("moves the lobby to XI selection once the auction completes, not to the league", async () => {
+  it("waits on the auction-ended screen until the admin opens XI selection", async () => {
     const game = await setUpSoloLobby();
-    await completeSoloAuction(game);
+    await playSoloAuction(game.api, game.code, asha.guestId, game.advance);
 
-    const lobby = await game.api.getLobby(game.code);
+    const ended = await game.api.getLobby(game.code);
+    expect(ended.phase).toBe("auction-ended");
+    expect(ended.xiDeadlineMs).toBeNull();
+    game.advance(XI_SELECTION_SECONDS * 1000 * 2);
+    expect((await game.api.getLobby(game.code)).phase).toBe("auction-ended");
+
+    const lobby = await game.api.proceed({
+      code: game.code,
+      guestId: asha.guestId,
+    });
 
     expect(lobby.phase).toBe("xi-selection");
     expect(lobby.round).toBe(0);
     expect(lobby.xiLocked).toEqual([]);
     expect(lobby.xiDeadlineMs).not.toBeNull();
+  });
+
+  it("lets only the admin, the first owner, move the lobby on", async () => {
+    const clock = 0;
+    const api = createMockGameApi({ seed: "admin", now: () => clock });
+    const created = await api.createLobby({ name: "Admin", ...asha });
+    await api.joinLobby({
+      code: created.code,
+      guestId: "ravi",
+      displayName: "Ravi",
+    });
+
+    await expect(
+      api.proceed({ code: created.code, guestId: "ravi" }),
+    ).rejects.toBeInstanceOf(NotAdminError);
+    await expect(
+      api.proceed({ code: created.code, guestId: "stranger" }),
+    ).rejects.toBeInstanceOf(NotAnOwnerError);
+  });
+
+  it("refuses to proceed when no waiting screen is showing", async () => {
+    const game = await setUpSoloLobby();
+
+    await expect(
+      game.api.proceed({ code: game.code, guestId: asha.guestId }),
+    ).rejects.toBeInstanceOf(WrongPhaseError);
   });
 
   it("holds the season while XI selection is open", async () => {
@@ -129,15 +176,36 @@ describe("mock league", () => {
     );
   });
 
-  it("starts the league once the last owner locks, and refuses a second lock", async () => {
+  it("holds the lobby on the XIs-locked screen, and plays nothing, until the admin starts the season", async () => {
     const game = await setUpSoloLobby();
     await completeSoloAuction(game);
+    const squad = await game.api.getSquad({
+      code: game.code,
+      guestId: asha.guestId,
+    });
+    await game.api.setStartingXi({
+      code: game.code,
+      guestId: asha.guestId,
+      ...legalXiSelection(squad.players),
+    });
 
-    await saveLegalXi(game);
-    const lobby = await game.api.getLobby(game.code);
+    game.advance(MATCH_INTERVAL_MS * 3);
+    const locked = await game.api.getLobby(game.code);
+    expect(locked.phase).toBe("xis-locked");
+    expect(locked.xiLocked).toEqual([asha.guestId]);
+    await expect(
+      game.api.setStartingXi({
+        code: game.code,
+        guestId: asha.guestId,
+        ...legalXiSelection(squad.players),
+      }),
+    ).rejects.toBeInstanceOf(XiLockedError);
 
-    expect(lobby.phase).toBe("league");
-    expect(lobby.xiLocked).toEqual([asha.guestId]);
+    const started = await game.api.proceed({
+      code: game.code,
+      guestId: asha.guestId,
+    });
+    expect(started.phase).toBe("league");
   });
 
   it("fills and locks an XI nobody locked when the deadline passes", async () => {
@@ -152,7 +220,7 @@ describe("mock league", () => {
       guestId: asha.guestId,
     });
 
-    expect(lobby.phase).toBe("league");
+    expect(lobby.phase).toBe("xis-locked");
     expect(lobby.xiLocked).toEqual([asha.guestId]);
     expect(
       squad.startingXi && startingXiBlock(squad.players, squad.startingXi),

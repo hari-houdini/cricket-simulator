@@ -11,4 +11,8 @@ export type SeasonNavProps = {
    * stood after this many matches, so pass `Infinity` once the season is over.
    */
   readonly point: number;
+  /**
+   * Which views to offer. The league screen offers only the squads. Leave it out for all three.
+   */
+  readonly views?: readonly ("standings" | "fair-play" | "squads")[];
 };

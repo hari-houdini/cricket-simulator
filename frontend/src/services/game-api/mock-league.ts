@@ -10,6 +10,7 @@ import {
   fantasyPointsFor,
   pickManOfTheMatch,
 } from "../../shared/utils/fantasy-points";
+import { inningsBalls } from "../../shared/utils/innings-balls";
 import type { PlayerPerformance } from "../../shared/utils/match-performance";
 import {
   simulateMatch,
@@ -128,6 +129,16 @@ export function playMatch(
     homeWickets: outcome.homeWickets,
     awayRuns: outcome.awayRuns,
     awayWickets: outcome.awayWickets,
+    homeLegalBalls: inningsBalls({
+      runs: outcome.homeRuns,
+      wickets: outcome.homeWickets,
+      chasedDown: false,
+    }),
+    awayLegalBalls: inningsBalls({
+      runs: outcome.awayRuns,
+      wickets: outcome.awayWickets,
+      chasedDown: outcome.winner === "away",
+    }),
     winnerFranchiseId,
   };
 }

@@ -130,6 +130,31 @@ describe("debug scenarios", () => {
     expect(lobby.auctionStatus).toBe("complete");
   });
 
+  it("auction ended: the lobby waits for the admin, who is the viewer", async () => {
+    const { lobby, guestId } = await build("auction-complete");
+    expect(lobby.phase).toBe("auction-ended");
+    expect(lobby.owners[0]?.guestId).toBe(guestId);
+  });
+
+  it("auction ended, waiting: the viewer is not the admin", async () => {
+    const { lobby, guestId } = await build("auction-complete-waiting");
+    expect(lobby.phase).toBe("auction-ended");
+    expect(lobby.owners[0]?.guestId).not.toBe(guestId);
+  });
+
+  it("xis locked: every XI is locked and the viewer is the admin", async () => {
+    const { lobby, guestId } = await build("xis-locked");
+    expect(lobby.phase).toBe("xis-locked");
+    expect(lobby.xiLocked).toHaveLength(lobby.owners.length);
+    expect(lobby.owners[0]?.guestId).toBe(guestId);
+  });
+
+  it("xis locked, waiting: the viewer is not the admin", async () => {
+    const { lobby, guestId } = await build("xis-locked-waiting");
+    expect(lobby.phase).toBe("xis-locked");
+    expect(lobby.owners[0]?.guestId).not.toBe(guestId);
+  });
+
   it("xi picker: the auction is over at round 0", async () => {
     const { lobby } = await build("xi-picker");
     expect(lobby.auctionStatus).toBe("complete");

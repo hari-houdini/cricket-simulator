@@ -12,6 +12,7 @@ import { rankFairPlay } from "../../shared/utils/fair-play-ranking";
 import { franchiseName } from "../../shared/utils/franchise-label";
 import { xiAt } from "../../shared/utils/xi-at";
 import { Button } from "../Button/Button";
+import { Drawer } from "../Drawer/Drawer";
 import { FairPlayScreen } from "../FairPlayScreen/FairPlayScreen";
 import { useGuestSession } from "../GuestSessionProvider/GuestSessionProvider";
 import { LeagueTable } from "../LeagueTable/LeagueTable";
@@ -281,22 +282,40 @@ function SquadsView({
  * @param props - The lobby code, the lobby, and the point the squads view reads.
  * @returns The nav buttons and their dialogs.
  */
-export function SeasonNav({ code, lobby, point }: SeasonNavProps) {
+export function SeasonNav({
+  code,
+  lobby,
+  point,
+  views = ["standings", "fair-play", "squads"],
+}: SeasonNavProps) {
   const [open, setOpen] = useState<OpenView | null>(null);
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
   /** Closes whichever view is open. */
   const close = () => setOpen(null);
 
   return (
     <nav aria-label="Season views" {...stylex.props(styles.nav)}>
-      <Button variant="secondary" onClick={() => setOpen("standings")}>
-        Team standings
-      </Button>
-      <Button variant="secondary" onClick={() => setOpen("fair-play")}>
-        Fair Play
-      </Button>
-      <Button variant="secondary" onClick={() => setOpen("squads")}>
-        Squads
-      </Button>
+      {views.includes("standings") ? (
+        <Button variant="secondary" onClick={() => setOpen("standings")}>
+          Team standings
+        </Button>
+      ) : null}
+      {views.includes("fair-play") ? (
+        <Button variant="secondary" onClick={() => setOpen("fair-play")}>
+          Fair Play
+        </Button>
+      ) : null}
+      {views.includes("squads") ? (
+        <Button
+          variant="secondary"
+          onClick={(event) => {
+            setOpener(event.currentTarget);
+            setOpen("squads");
+          }}
+        >
+          Squads and Playing XIs
+        </Button>
+      ) : null}
 
       <Modal title="Team standings" open={open === "standings"} onClose={close}>
         <StandingsView code={code} />
@@ -304,9 +323,11 @@ export function SeasonNav({ code, lobby, point }: SeasonNavProps) {
       <Modal title="Fair Play" open={open === "fair-play"} onClose={close}>
         <FairPlayView code={code} />
       </Modal>
-      <Modal title="Squads" open={open === "squads"} onClose={close}>
-        <SquadsView code={code} lobby={lobby} point={point} />
-      </Modal>
+      {open === "squads" ? (
+        <Drawer title="Squads and Playing XIs" opener={opener} onClose={close}>
+          <SquadsView code={code} lobby={lobby} point={point} />
+        </Drawer>
+      ) : null}
     </nav>
   );
 }

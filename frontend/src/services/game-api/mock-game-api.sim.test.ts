@@ -14,6 +14,7 @@ import {
 import { advanceMatches, ROUND_MATCHES } from "./advance-steps.mock";
 import { legalXiSelection } from "./legal-xi.mock";
 import { createMockGameApi } from "./mock-game-api";
+import { openXiSelection, startSeason } from "./solo-auction.mock";
 
 const asha = { guestId: "asha", displayName: "Asha" };
 const ravi = { guestId: "ravi", displayName: "Ravi" };
@@ -78,8 +79,10 @@ async function setUpTwoOwnerSeason() {
     }
     clock += BID_TIMER_MS + 1;
   }
+  await openXiSelection(api, created.code);
   await saveLegalXi(api, created.code, asha.guestId);
   await saveLegalXi(api, created.code, ravi.guestId);
+  await startSeason(api, created.code);
   return {
     api,
     code: created.code,
@@ -109,6 +112,7 @@ async function saveLegalXi(
     guestId,
     ...selection,
   });
+  await startSeason(api, code);
 }
 
 /**

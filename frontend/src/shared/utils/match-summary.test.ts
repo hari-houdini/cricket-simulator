@@ -22,6 +22,8 @@ function score(values: {
     homeWickets: values.homeWickets ?? 5,
     awayRuns: values.awayRuns,
     awayWickets: values.awayWickets ?? 5,
+    homeLegalBalls: 120,
+    awayLegalBalls: 120,
     winnerFranchiseId: values.winner,
   };
 }

@@ -210,6 +210,13 @@ pub fn execute(
                 .map_err(start_error)?;
             to_json(&views::lobby(lobby))
         }
+        Operation::Proceed { guest_id } => {
+            if !lobby.is_member(&guest_id) {
+                return Err(ApiError::new(403, "NotAnOwnerError"));
+            }
+            lobby.proceed(&guest_id, now_ms).map_err(from_lobby)?;
+            to_json(&views::lobby(lobby))
+        }
         Operation::GetAuction => to_json(&views::auction(lobby)?),
         Operation::PlaceBid {
             guest_id,
@@ -459,6 +466,18 @@ mod tests {
     /// @param guest - The owner.
     /// @param now - The current time.
     fn set_strongest_xi(lobby: &mut Lobby, guest: &str, now: u64) {
+        // The admin opens XI selection first, and starts the season once the XIs are locked.
+        let admin = lobby.admin_guest_id().expect("an admin").to_string();
+        let proceed = |lobby: &mut Lobby| {
+            let _ = run(
+                lobby,
+                Operation::Proceed {
+                    guest_id: admin.clone(),
+                },
+                now,
+            );
+        };
+        proceed(lobby);
         let players: Vec<cricket_core::models::Player> = lobby
             .squads()
             .iter()
@@ -482,6 +501,7 @@ mod tests {
             now,
         )
         .expect("the legal XI is accepted");
+        proceed(lobby);
     }
 
     #[test]
@@ -601,7 +621,16 @@ mod tests {
         let mut lobby = lobby_with_one_owner();
         run(&mut lobby, start("a"), 0).expect("starts");
         let now = play_auction(&mut lobby, "a");
-        assert_eq!(lobby.phase(), Phase::XiSelection);
+        assert_eq!(lobby.phase(), Phase::AuctionEnded);
+        let outsider = run(
+            &mut lobby,
+            Operation::Proceed {
+                guest_id: "stranger".to_string(),
+            },
+            now,
+        )
+        .unwrap_err();
+        assert_eq!(outsider.name, "NotAnOwnerError");
         set_strongest_xi(&mut lobby, "a", now);
         assert_eq!(lobby.phase(), Phase::League);
 
@@ -742,6 +771,14 @@ mod tests {
         let mut lobby = lobby_with_one_owner();
         run(&mut lobby, start("a"), 0).expect("starts");
         let now = play_auction(&mut lobby, "a");
+        run(
+            &mut lobby,
+            Operation::Proceed {
+                guest_id: "a".to_string(),
+            },
+            now,
+        )
+        .expect("the admin opens XI selection");
         let refused = run(
             &mut lobby,
             Operation::SetStartingXi {

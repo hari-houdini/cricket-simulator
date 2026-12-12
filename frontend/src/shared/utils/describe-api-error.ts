@@ -23,6 +23,7 @@ import {
   LeagueNotStartedError,
   LobbyFullError,
   LobbyNotFoundError,
+  NotAdminError,
   NotAnOwnerError,
   SquadNotReadyError,
   SubstitutionBlockedError,
@@ -157,6 +158,9 @@ export function describeApiError(error: unknown): string {
   }
   if (error instanceof FranchiseClaimClosedError) {
     return "Franchises can no longer be changed in this lobby.";
+  }
+  if (error instanceof NotAdminError) {
+    return "Only the lobby admin can move the lobby on.";
   }
   if (error instanceof NotAnOwnerError) {
     return "Join the lobby before you pick a franchise.";

@@ -23,6 +23,7 @@ import {
   LeagueNotStartedError,
   LobbyFullError,
   LobbyNotFoundError,
+  NotAdminError,
   NotAnOwnerError,
   SquadNotReadyError,
   SubstitutionBlockedError,
@@ -75,6 +76,12 @@ describe("describeApiError", () => {
   it("says franchises can no longer change once the phase has moved on", () => {
     expect(describeApiError(new FranchiseClaimClosedError())).toContain(
       "can no longer be changed",
+    );
+  });
+
+  it("says only the admin can move the lobby on", () => {
+    expect(describeApiError(new NotAdminError("guest-9"))).toContain(
+      "Only the lobby admin",
     );
   });
 
