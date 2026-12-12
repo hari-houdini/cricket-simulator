@@ -38,9 +38,12 @@ export const xiBlockSchema = zodEnum([
   "captain-not-in-xi",
   "vice-captain-not-in-xi",
   "same-captain-and-vice-captain",
+  "too-few-batters",
   "no-wicket-keeper",
-  "too-many-wicket-keepers",
-  "too-few-bowling-options",
+  "too-few-all-rounders",
+  "too-few-bowlers",
+  "too-many-overseas",
+  "too-few-uncapped",
 ]);
 
 /**

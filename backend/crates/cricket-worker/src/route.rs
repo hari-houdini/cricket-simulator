@@ -139,6 +139,11 @@ pub fn parse(
                     player_ids: player_ids(&input.player_ids)?,
                     captain_id: player_id(&input.captain_id)?,
                     vice_captain_id: player_id(&input.vice_captain_id)?,
+                    impact_player_id: input
+                        .impact_player_id
+                        .as_deref()
+                        .map(player_id)
+                        .transpose()?,
                 },
             )
         }

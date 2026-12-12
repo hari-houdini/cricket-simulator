@@ -4,6 +4,7 @@ import {
   MATCH_INTERVAL_MS,
 } from "../../shared/const/league.const";
 import { LAST_ROUND } from "../../shared/const/lobby.const";
+import { XI_SELECTION_SECONDS } from "../../shared/const/squad.const";
 import type { GameApi } from "../../shared/types/game-api.types";
 
 /** Steps in the league and the playoffs, one match per step. */
@@ -18,7 +19,8 @@ export const PLAYOFF_STEPS = LAST_ROUND - LEAGUE_ROUNDS;
 /**
  * Plays a number of matches, one step each. The season moves on the server clock, so each step
  * moves the test's clock forward by one interval and then reads the lobby, which settles the step
- * that has come due. The first read starts the clock and plays nothing.
+ * that has come due. The first read starts the clock and plays nothing. If XI selection is still
+ * open, its clock is run out first, so the game fills and locks the XIs nobody locked.
  *
  * @param api - The game API under test.
  * @param code - The lobby code.
@@ -31,7 +33,13 @@ export async function advanceMatches(
   steps: number,
   advanceClock: (ms: number) => void,
 ): Promise<void> {
-  await api.getLobby(code);
+  const lobby = await api.getLobby(code);
+  if (lobby.phase === "xi-selection" && lobby.xiDeadlineMs !== null) {
+    // Nobody locked: let the XI clock run out, so the game fills and locks every XI.
+    advanceClock(XI_SELECTION_SECONDS * 1000 + 1);
+    await api.getLobby(code);
+    await api.getLobby(code);
+  }
   for (let step = 0; step < steps; step += 1) {
     advanceClock(MATCH_INTERVAL_MS);
     await api.getLobby(code);

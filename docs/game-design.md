@@ -48,12 +48,24 @@ An **IPL T20 fantasy cricket game**. Guests join a lobby, each owns one IPL fran
   - **Quota reached:** a seventh overseas player, a seventh Indian capped player or a sixth uncapped player is locked, and so is any player who would leave too few places to reach the Indian capped or uncapped minimum.
   - **Squad full or purse short:** unchanged, a full squad or a purse below the next bid blocks every bid.
 - A locked player shows which rule locks them. The rules are one tap away in the lobby at any time (see `docs/ui/design-system.md`).
-- The starting XI must include **exactly one wicket-keeper** and at least **4 bowling options** (bowlers and all-rounders). No other role minimums apply in the XI. The squad rules above guarantee a legal XI exists: a squad always has at least 2 wicket-keepers, and at least 4 bowlers plus 2 all-rounders.
-- **Captain** earns fantasy points at **1.5x**. **Vice-captain** earns them at **1.25x**.
-- The starting XI **locks after the first match**. An owner who has saved no XI when the first round is played gets the strongest legal XI from their squad, which is stored and locked with the rest. A squad with no legal XI blocks the round (see Open Items).
+- **Starting XI rules.** The XI is 11 of the 15, plus a 12th named player, the **impact player**.
+  - **Role minimums, 9 of the 11 places:** at least **3 Batters**, **1 Wicket-keeper**, **2 All-rounders** and **3 Bowlers**. The other **2 places are flex slots**, for any role.
+  - **At most 4 overseas players** in the XI.
+  - **At least 2 uncapped Indian players** in the XI.
+  - The XI is an ordered list. Its order is the **batting order**, first to bat at the top. The impact player is always listed last, 12th.
+  - An owner also names a **captain** and a **vice-captain** from the XI.
+  - The squad rules above do not on their own guarantee a legal XI exists (see Open Items).
+- **Impact player.** One squad player outside the XI, named with it for strategy. How the impact player enters a match is not decided yet (see Open Items). They count in the squad, are shown in the XI, and are listed 12th.
+- **XI selection.** When the auction ends, the lobby moves to the XI selection phase, and every owner picks at once.
+  - An owner can add and remove players, **reorder** the XI, and name the captain, vice-captain and impact player. Nothing is final until the owner **locks** it. Before that, picks can change freely.
+  - A **2:00 timer** starts for everyone when the auction ends. Owners can lock early.
+  - When the timer reaches zero, any owner who has not locked is locked automatically. Their existing picks stay. The game **fills the empty places at random from the squad**, keeping the XI legal, then names the captain, vice-captain and impact player the same way where none are chosen. The random fill is seeded from the lobby, so the same lobby gives the same result.
+  - A locked XI cannot be changed, apart from the free substitution below.
+  - The league starts once every owner's XI is locked.
+  - **Seeing other owners.** Opening another owner during selection shows their XI in batting order, then the impact player 12th, once they have locked. Before they lock it shows only that they are still picking, so nobody can copy a pick they have not made final.
 - Each owner gets **one free substitution per season**: one starting-XI player swapped for a squad player outside the XI. The swap is offered only after the first match.
 - The **captain and vice-captain cannot be substituted out**. Leadership stays with the same players for the whole season.
-- The swap can be made at any point once the first match has been played. Opening it pauses the sim for every owner until it is confirmed or cancelled. Cancelling does not use it up.
+- The swap is offered only once the first match has been played, and can be made at any point after that. Opening it pauses the sim for every owner until it is confirmed or cancelled. Cancelling does not use it up.
 
 ## 5. Season Structure
 
@@ -135,8 +147,8 @@ The randomiser is seeded from lobby and match, so the outcome is the same for ev
 
 ```
 Player    { id, name, franchise_id, role, category, overseas, retired, batting, bowling, fielding, base_price, trouble_rating }
-Squad     { 15 x Player, starting_xi (11 ids), captain_id, vice_captain_id, purse_remaining, substitution_used }
-Lobby     { id, code, owners: [{ guest_id, franchise, squad }], phase: 'auction' | 'league' | 'playoffs' | 'complete', round: 1-18 }
+Squad     { 15 x Player, starting_xi (11 ids, batting order), impact_player_id, xi_locked, captain_id, vice_captain_id, purse_remaining, substitution_used }
+Lobby     { id, code, owners: [{ guest_id, franchise, squad }], phase: 'auction' | 'xi-selection' | 'league' | 'playoffs' | 'complete', round: 1-18 }
 Match     { lobby_id, round, home, away, result, key_moments, man_of_the_match, fair_play_ratings }
 ```
 
@@ -184,3 +196,5 @@ These are not yet decided. They are listed so no one assumes an answer.
 7. **PWA and analytics**: whether these are MVP or future. They appear in earlier drafts but are not settled.
 8. **Legal squads**: decided by the squad rules in section 4 (ADR 0011). The role minimums guarantee a legal starting XI, so a round no longer blocks on an owner with none. `defaultStartingXi` can rely on this once the rules are enforced.
 9. **Overseas data must be verified**: every player in the seed now carries `overseas`, and the auction enforces the overseas cap and the Indian capped and uncapped counts from it. The flags were tagged from memory, like the rest of the seed, so a wrong flag changes who can buy whom. Check each against a source before release. System squads (franchises with no owner) are not yet filled under the squad rules.
+10. **Impact player effect**: the impact player is named and shown 12th, but how they enter a match (replacing whom, and when) is not decided. It also needs a ruling on whether the overseas cap of 4 and the uncapped minimum apply to the XI alone, or to the XI as it stands after an impact swap.
+11. **A legal XI is not guaranteed**: with the squad rules a squad can still lack a legal XI. For example six overseas players who are all Bowlers and All-rounders would force five overseas players into the XI to meet the Bowler and All-rounder minimums. Options: extend the bid-time lock to check the XI, or let such an owner pick the closest XI and relax the rule for them. Undecided.

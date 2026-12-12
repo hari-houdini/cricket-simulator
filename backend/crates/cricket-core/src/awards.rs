@@ -585,8 +585,10 @@ mod tests {
                 player_ids: vec![captain.to_string()],
                 captain_id: captain.to_string(),
                 vice_captain_id: captain.to_string(),
+                impact_player_id: None,
             }),
             substitution_used: false,
+            xi_locked: true,
         }
     }
 
@@ -732,6 +734,7 @@ mod tests {
                     player_ids: vec!["captain".to_string()],
                     captain_id: "captain".to_string(),
                     vice_captain_id: "x".to_string(),
+                    impact_player_id: None,
                 }),
                 ..squad(
                     "a",
@@ -745,6 +748,7 @@ mod tests {
                     player_ids: vec!["other".to_string()],
                     captain_id: "someone-else".to_string(),
                     vice_captain_id: "x".to_string(),
+                    impact_player_id: None,
                 }),
                 ..squad(
                     "b",

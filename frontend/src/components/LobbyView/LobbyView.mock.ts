@@ -20,6 +20,8 @@ export const twoOwnerLobby: Lobby = {
   skipThreshold: 2,
   substitutions: [],
   skippedAfterMatches: null,
+  xiDeadlineMs: null,
+  xiLocked: [],
   owners: [
     { guestId: "asha", displayName: "Asha", franchiseId: "csk" },
     { guestId: "ravi", displayName: "Ravi", franchiseId: "mi" },

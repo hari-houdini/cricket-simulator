@@ -4,6 +4,7 @@
 
 use cricket_core::auction::AuctionError;
 use cricket_core::lobby::{LobbyError, SubstitutionError};
+use cricket_core::models::Role;
 use cricket_core::squad::SquadError;
 
 /// A refusal: an HTTP status, the error class name, and an optional reason.
@@ -101,9 +102,14 @@ pub fn xi_reason(error: &SquadError) -> &'static str {
         SquadError::CaptainNotInXi => "captain-not-in-xi",
         SquadError::ViceCaptainNotInXi => "vice-captain-not-in-xi",
         SquadError::SameCaptainAndViceCaptain => "same-captain-and-vice-captain",
-        SquadError::WicketKeeperCount { found } if *found == 0 => "no-wicket-keeper",
-        SquadError::WicketKeeperCount { .. } => "too-many-wicket-keepers",
-        SquadError::NotEnoughBowlingOptions { .. } => "too-few-bowling-options",
+        SquadError::RoleMinimum { role, .. } => match role {
+            Role::Batter => "too-few-batters",
+            Role::WicketKeeper => "no-wicket-keeper",
+            Role::AllRounder => "too-few-all-rounders",
+            Role::Bowler => "too-few-bowlers",
+        },
+        SquadError::TooManyOverseas { .. } => "too-many-overseas",
+        SquadError::TooFewUncapped { .. } => "too-few-uncapped",
     }
 }
 
@@ -183,14 +189,19 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_wicket_keeper_and_too_many_are_different_reasons() {
+    fn each_role_minimum_has_its_own_reason() {
+        let reason = |role| xi_reason(&SquadError::RoleMinimum { role, found: 0 });
+        assert_eq!(reason(Role::Batter), "too-few-batters");
+        assert_eq!(reason(Role::WicketKeeper), "no-wicket-keeper");
+        assert_eq!(reason(Role::AllRounder), "too-few-all-rounders");
+        assert_eq!(reason(Role::Bowler), "too-few-bowlers");
         assert_eq!(
-            xi_reason(&SquadError::WicketKeeperCount { found: 0 }),
-            "no-wicket-keeper"
+            xi_reason(&SquadError::TooManyOverseas { found: 5 }),
+            "too-many-overseas"
         );
         assert_eq!(
-            xi_reason(&SquadError::WicketKeeperCount { found: 2 }),
-            "too-many-wicket-keepers"
+            xi_reason(&SquadError::TooFewUncapped { found: 1 }),
+            "too-few-uncapped"
         );
     }
 }

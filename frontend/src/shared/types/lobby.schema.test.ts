@@ -23,6 +23,8 @@ const validLobby = {
   skipThreshold: 1,
   substitutions: [],
   skippedAfterMatches: null,
+  xiDeadlineMs: null,
+  xiLocked: [],
 };
 
 describe("lobbySchema", () => {

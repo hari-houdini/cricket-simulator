@@ -68,6 +68,8 @@ pub enum Operation {
         captain_id: String,
         /// The vice-captain.
         vice_captain_id: String,
+        /// The impact player, if named.
+        impact_player_id: Option<String>,
     },
     /// Makes an owner's free substitution.
     Substitute {

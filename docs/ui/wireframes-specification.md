@@ -232,13 +232,16 @@ All mobile screens are single-column layouts with bottom navigation.
 
 ### 6. Squad Building (Starting XI Selection)
 
-**Purpose**: Choose 11 of 15 drafted players to play first match
+**Before this screen**: when the last lot is sold, each owner first sees the full-screen **Auction ended** card (`components/AuctionEnded/`): a gavel strikes its block and stamps SOLD, four facts (squad, spent, purse left, owners) and one button, **Pick your Playing XI**, which opens this screen. An owner who has already locked skips it, so a rejoining owner lands on their locked XI. The lobby page carries no scorebug strip (phase, code, share link) once the auction is running.
+
+**Purpose**: Pick, order and lock the starting XI plus an impact player within 2:00. Other owners can be opened to see their locked XI in batting order, impact player last. **Chosen design: Tiles with the squad in a drawer** (`frontend/src/components/XiSelection/`). The screen shows the rules strip, the batting order as 11 tiles and the impact player. The squad is not on the screen: an "Open squad" button opens the drawer (the shared `Drawer`) where players are added, removed or named impact player. Tiles reorder by dragging the grip, by tapping the grip then another place, or by keyboard (Space picks up, arrows move, Escape cancels), so no gesture needs a drag (WCAG 2.5.7). A dock holds the 2:00 timer and the Lock button. The layout below is the early sketch and is superseded.
 
 **Layout**:
 ```
 ┌──────────────────────────────┐
 │ Title: "Select Your XI"      │
-│ Subtitle: "Choose 11 of 15"  │
+│ Subtitle: "Pick 11 + impact" │
+│ Timer: 1:48 remaining        │
 ├──────────────────────────────┤
 │                              │
 │ Budget Card (collapsed above)│
@@ -275,6 +278,8 @@ All mobile screens are single-column layouts with bottom navigation.
 - Sticky to top when scrolling
 - Show: 9/15 | ₹28.5cr remaining
 - Show the squad rules: "Overseas: 2/6 max ✓", role minimums (Bat 3, WK 2, AR 2, Bowl 4), Indian capped 5–6, uncapped 4–5, and flex slots left. A role that is full for the owner reads "Locked" with the rule that locks it
+
+**XI rules shown on screen**: Bat 3, WK 1, AR 2, Bowl 3 (9 reserved), 2 flex, overseas max 4, uncapped Indian min 2. A rule not yet met reads in words ("Needs 1 more Wicket-keeper"), never by colour alone. Lock is disabled with the reason until the XI is legal.
 
 **Components Used**:
 - Player card (compact, with checkmark)

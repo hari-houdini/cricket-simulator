@@ -299,6 +299,9 @@ export function createHttpGameApi(options: HttpGameApiOptions): GameApi {
             playerIds: parsed.playerIds,
             captainId: parsed.captainId,
             viceCaptainId: parsed.viceCaptainId,
+            ...(parsed.impactPlayerId
+              ? { impactPlayerId: parsed.impactPlayerId }
+              : {}),
           },
           guestId: parsed.guestId,
         },

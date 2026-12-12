@@ -104,6 +104,9 @@ pub fn catch_up(lobby: &mut Lobby, now_ms: u64) -> Result<(), ApiError> {
 /// @param lobby - The lobby.
 /// @returns The deadline of the open lot, or `None` when no timer is running.
 pub fn next_wake(lobby: &Lobby) -> Option<u64> {
+    if lobby.phase() == Phase::XiSelection {
+        return lobby.xi_deadline_ms();
+    }
     if !auction_is_running(lobby) {
         return None;
     }
@@ -224,9 +227,16 @@ pub fn execute(
             player_ids,
             captain_id,
             vice_captain_id,
+            impact_player_id,
         } => {
             lobby
-                .set_starting_xi(&guest_id, player_ids, &captain_id, &vice_captain_id)
+                .set_starting_xi(
+                    &guest_id,
+                    player_ids,
+                    &captain_id,
+                    &vice_captain_id,
+                    impact_player_id.as_deref(),
+                )
                 .map_err(xi_error)?;
             to_json(&views::squad(lobby, &guest_id)?)
         }
@@ -467,6 +477,7 @@ mod tests {
                 player_ids: legal,
                 captain_id: captain,
                 vice_captain_id: vice_captain,
+                impact_player_id: None,
             },
             now,
         )
@@ -590,8 +601,9 @@ mod tests {
         let mut lobby = lobby_with_one_owner();
         run(&mut lobby, start("a"), 0).expect("starts");
         let now = play_auction(&mut lobby, "a");
-        assert_eq!(lobby.phase(), Phase::League);
+        assert_eq!(lobby.phase(), Phase::XiSelection);
         set_strongest_xi(&mut lobby, "a", now);
+        assert_eq!(lobby.phase(), Phase::League);
 
         // Seventy league matches, then four playoff matches, one per read of the clock.
         let now = play_out_season(&mut lobby, now);
@@ -737,6 +749,7 @@ mod tests {
                 player_ids: vec!["one".to_string()],
                 captain_id: "one".to_string(),
                 vice_captain_id: "two".to_string(),
+                impact_player_id: None,
             },
             now,
         )

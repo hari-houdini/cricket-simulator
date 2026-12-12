@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-
 import { BID_TIMER_MS } from "../../shared/const/auction.const";
 import {
   LEAGUE_MATCHES,
   MATCH_INTERVAL_MS,
 } from "../../shared/const/league.const";
-import { XI_SIZE } from "../../shared/const/squad.const";
 import type { Player } from "../../shared/types/player.types";
 import type { Squad } from "../../shared/types/squad.types";
 import {
@@ -14,6 +12,7 @@ import {
   SubstitutionBlockedError,
 } from "../../shared/utils/game-api.errors";
 import { advanceMatches, ROUND_MATCHES } from "./advance-steps.mock";
+import { legalXiSelection } from "./legal-xi.mock";
 import { createMockGameApi } from "./mock-game-api";
 
 const asha = { guestId: "asha", displayName: "Asha" };
@@ -104,28 +103,11 @@ async function saveLegalXi(
   guestId: string,
 ) {
   const squad = await api.getSquad({ code, guestId });
-  const keeper = must(
-    squad.players.find((player) => player.role === "wicket-keeper"),
-    "No wicket-keeper.",
-  );
-  const bowlers = squad.players.filter(
-    (player) => player.role === "bowler" || player.role === "all-rounder",
-  );
-  const chosen = [keeper, ...bowlers.slice(0, 4)];
-  for (const player of squad.players) {
-    if (chosen.length === XI_SIZE) {
-      break;
-    }
-    if (!chosen.includes(player) && player.role !== "wicket-keeper") {
-      chosen.push(player);
-    }
-  }
+  const selection = legalXiSelection(squad.players);
   await api.setStartingXi({
     code,
     guestId,
-    playerIds: chosen.map((player) => player.id),
-    captainId: must(bowlers[0], "No bowler for captain.").id,
-    viceCaptainId: must(bowlers[1], "No bowler for vice-captain.").id,
+    ...selection,
   });
 }
 

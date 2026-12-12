@@ -25,9 +25,10 @@ function player(id: string, role: Player["role"], bowling = 0): Player {
     name: id,
     franchiseId: "csk",
     role,
-    category: "capped",
+    // bat1 and bat2 are the uncapped Indian players; os1 to os5 are overseas.
+    category: id === "bat1" || id === "bat2" ? "uncapped" : "capped",
     retired: false,
-    overseas: false,
+    overseas: id.startsWith("os"),
     batting: 50,
     bowling,
     fielding: 50,
@@ -49,6 +50,13 @@ const squad: Player[] = [
   player("b4", "bowler", 70),
   player("ar1", "all-rounder"),
   player("ar2", "all-rounder"),
+  player("ar3", "all-rounder"),
+  player("b5", "bowler", 70),
+  player("os1", "batter"),
+  player("os2", "batter"),
+  player("os3", "batter"),
+  player("os4", "batter"),
+  player("os5", "batter"),
   player("bat1", "batter"),
   player("bat2", "batter"),
   player("bat3", "batter"),
@@ -60,8 +68,8 @@ const squad: Player[] = [
 ];
 
 /**
- * A legal XI: wk1, four bowlers, the bowling all-rounder and five batters. The
- * captain is bat1 and the vice-captain b1.
+ * A legal XI: wk1, four bowlers, two all-rounders and four batters, two of them
+ * uncapped. The captain is bat1 and the vice-captain b1.
  */
 const legal: XiSelection = {
   playerIds: [
@@ -71,11 +79,11 @@ const legal: XiSelection = {
     "b3",
     "b4",
     "ar1",
+    "ar2",
     "bat1",
     "bat2",
     "bat3",
     "bat4",
-    "bat5",
   ],
   captainId: "bat1",
   viceCaptainId: "b1",
@@ -167,22 +175,91 @@ describe("startingXiBlock", () => {
     expect(startingXiBlock(squad, withoutKeeper)).toBe("no-wicket-keeper");
   });
 
-  it("refuses an XI with two wicket-keepers", () => {
+  it("accepts a second wicket-keeper in a flex slot", () => {
     const twoKeepers = change({
-      playerIds: legal.playerIds.map((id) => (id === "bat5" ? "wk2" : id)),
+      playerIds: legal.playerIds.map((id) => (id === "bat4" ? "wk2" : id)),
     });
-    expect(startingXiBlock(squad, twoKeepers)).toBe("too-many-wicket-keepers");
+    expect(startingXiBlock(squad, twoKeepers)).toBeNull();
   });
 
-  it("refuses an XI with fewer than four bowling options", () => {
-    const fewBowlers = change({
+  it("refuses an XI with too few batters", () => {
+    const fewBatters = change({
       playerIds: legal.playerIds.map((id) => {
-        if (id === "b4") return "bat6";
-        if (id === "ar1") return "bat7";
+        if (id === "bat3") return "wk2";
+        if (id === "bat4") return "b5";
         return id;
       }),
     });
-    expect(startingXiBlock(squad, fewBowlers)).toBe("too-few-bowling-options");
+    expect(startingXiBlock(squad, fewBatters)).toBe("too-few-batters");
+  });
+
+  it("refuses an XI with too few all-rounders", () => {
+    const fewAllRounders = change({
+      playerIds: legal.playerIds.map((id) => (id === "ar2" ? "bat5" : id)),
+    });
+    expect(startingXiBlock(squad, fewAllRounders)).toBe("too-few-all-rounders");
+  });
+
+  it("refuses an XI with too few bowlers", () => {
+    const fewBowlers = change({
+      playerIds: legal.playerIds.map((id) => {
+        if (id === "b3") return "bat5";
+        if (id === "b4") return "bat6";
+        return id;
+      }),
+    });
+    expect(startingXiBlock(squad, fewBowlers)).toBe("too-few-bowlers");
+  });
+
+  it("refuses an XI with more than four overseas players", () => {
+    const manyOverseas = change({
+      playerIds: [
+        "wk1",
+        "b1",
+        "b2",
+        "b3",
+        "ar1",
+        "ar2",
+        "os1",
+        "os2",
+        "os3",
+        "os4",
+        "os5",
+      ],
+      captainId: "os1",
+    });
+    expect(startingXiBlock(squad, manyOverseas)).toBe("too-many-overseas");
+  });
+
+  it("accepts exactly four overseas players", () => {
+    const fourOverseas = change({
+      playerIds: [
+        "wk1",
+        "b1",
+        "b2",
+        "b3",
+        "ar1",
+        "ar2",
+        "bat1",
+        "bat2",
+        "os1",
+        "os2",
+        "os3",
+      ],
+    });
+    expect(startingXiBlock(squad, fourOverseas)).toBeNull();
+  });
+
+  it("refuses an XI with fewer than two uncapped Indian players", () => {
+    const fewUncapped = change({
+      playerIds: legal.playerIds.map((id) => {
+        if (id === "bat1") return "bat5";
+        if (id === "bat2") return "bat6";
+        return id;
+      }),
+      captainId: "bat5",
+    });
+    expect(startingXiBlock(squad, fewUncapped)).toBe("too-few-uncapped");
   });
 
   it("checks size before membership, so a short XI reports its size", () => {
@@ -223,8 +300,8 @@ describe("substitutionBlock", () => {
       startingXi: saved,
       substitutionUsed: false,
       round: FIRST_MATCH_ROUND,
-      outPlayerId: "bat5",
-      inPlayerId: "bat6",
+      outPlayerId: "bat4",
+      inPlayerId: "bat5",
       ...changes,
     };
   }
@@ -279,7 +356,7 @@ describe("substitutionBlock", () => {
   it("refuses a swap that leaves an illegal XI, and names the XI rule", () => {
     // Taking off the only wicket-keeper leaves the XI without one.
     expect(
-      substitutionBlock(check({ outPlayerId: "wk1", inPlayerId: "bat6" })),
+      substitutionBlock(check({ outPlayerId: "wk1", inPlayerId: "bat5" })),
     ).toBe("no-wicket-keeper");
   });
 });

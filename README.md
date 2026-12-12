@@ -86,7 +86,8 @@ wrangler publish
 ### Squad Building
 - Live auction: draft 15 players with a ₹100cr purse
 - Squad rules, enforced during the auction: at least 3 Batters, 2 Wicket-keepers, 2 All-rounders and 4 Bowlers (11 places), with 4 flex slots. At most 6 overseas players, 5 to 6 Indian capped players and 4 to 5 uncapped players. A player who would break an owner's rules is locked for that owner
-- Starting XI: 11 of the 15, with exactly one wicket-keeper and at least 4 bowling options
+- Starting XI: 11 of the 15 in batting order, plus a 12th impact player. At least 3 Batters, 1 Wicket-keeper, 2 All-rounders and 3 Bowlers (2 flex), at most 4 overseas and at least 2 uncapped Indian players
+- XI selection: after the auction every owner picks, reorders and locks an XI within 2 minutes. Anyone not locked in time is filled at random from their squad. Locked XIs are visible to the other owners
 - Roles: Batter, Bowler, All-rounder, Wicket-keeper
 - Captain (1.5x) and vice-captain (1.25x)
 

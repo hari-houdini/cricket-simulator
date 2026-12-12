@@ -14,13 +14,18 @@ import { startingXiBlock } from "./squad-rules";
  * @param batting - The batting rating, which sets the player's strength.
  * @returns A player with the other fields fixed.
  */
-function player(id: string, role: Player["role"], batting = 50): Player {
+function player(
+  id: string,
+  role: Player["role"],
+  batting = 50,
+  category: Player["category"] = "capped",
+): Player {
   return {
     id,
     name: id,
     franchiseId: "csk",
     role,
-    category: "capped",
+    category,
     retired: false,
     overseas: false,
     batting,
@@ -30,15 +35,17 @@ function player(id: string, role: Player["role"], batting = 50): Player {
   };
 }
 
-/** A squad that can field a legal XI: one keeper, four bowlers, and batters. */
+/** A squad that can field a legal XI: a keeper, bowlers, two all-rounders, batters and two uncapped. */
 const legalSquad: Player[] = [
   player("wk", "wicket-keeper"),
   player("b1", "bowler"),
   player("b2", "bowler"),
   player("b3", "bowler"),
   player("b4", "bowler"),
-  player("bat1", "batter"),
-  player("bat2", "batter"),
+  player("ar1", "all-rounder"),
+  player("ar2", "all-rounder"),
+  player("bat1", "batter", 50, "uncapped"),
+  player("bat2", "batter", 50, "uncapped"),
   player("bat3", "batter"),
   player("bat4", "batter"),
   player("bat5", "batter"),
@@ -79,7 +86,7 @@ describe("defaultStartingXi", () => {
     expect(defaultStartingXi(squad)).toBeNull();
   });
 
-  it("returns null when the squad has fewer than four bowling options", () => {
+  it("returns null when the squad has fewer than three bowlers", () => {
     const squad = legalSquad.map((item) =>
       item.id === "b1" || item.id === "b2" ? player(item.id, "batter") : item,
     );
@@ -87,7 +94,7 @@ describe("defaultStartingXi", () => {
     expect(defaultStartingXi(squad)).toBeNull();
   });
 
-  it("returns null when there are not enough non-keepers to fill the XI", () => {
+  it("returns null when the squad has fewer than eleven players", () => {
     const squad = legalSquad.slice(0, 9);
 
     expect(defaultStartingXi(squad)).toBeNull();

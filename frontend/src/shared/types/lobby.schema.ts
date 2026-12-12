@@ -9,11 +9,13 @@ import { playerIdSchema } from "./player.schema";
 import { seedVersionSchema } from "./seed.schema";
 
 /**
- * The phases a lobby moves through, in order: the live auction, the league,
+ * The phases a lobby moves through, in order: the live auction, XI selection (every owner
+ * picks and locks a starting XI), the league,
  * the playoffs, then complete. Matches `phase` in `docs/game-design.md` section 10.
  */
 export const lobbyPhaseSchema = zodEnum([
   "auction",
+  "xi-selection",
   "league",
   "playoffs",
   "complete",
@@ -86,6 +88,13 @@ export const lobbySchema = object({
   auctionStatus: zodEnum(["waiting", "running", "complete"]),
   round: number().int().min(0).max(LAST_ROUND),
   owners: array(ownerSchema).max(MAX_OWNERS),
+  /**
+   * When XI selection ends, in milliseconds since the epoch. Null until the auction has finished.
+   * At that moment the game fills and locks any XI an owner has not locked.
+   */
+  xiDeadlineMs: number().int().nullable(),
+  /** The owners who have locked their XI, in guest-ID order. Empty before XI selection. */
+  xiLocked: array(guestIdSchema),
   /**
    * The seed data set the lobby was created with. A season replays against this
    * version, so the lobby never silently picks up later player data.

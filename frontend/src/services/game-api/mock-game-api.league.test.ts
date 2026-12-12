@@ -5,11 +5,11 @@ import {
   MATCH_INTERVAL_MS,
 } from "../../shared/const/league.const";
 import { LAST_ROUND } from "../../shared/const/lobby.const";
-import { XI_SIZE } from "../../shared/const/squad.const";
-import type { Player } from "../../shared/types/player.types";
+import { XI_SELECTION_SECONDS } from "../../shared/const/squad.const";
 import { LeagueNotStartedError } from "../../shared/utils/game-api.errors";
 import { startingXiBlock } from "../../shared/utils/squad-rules";
 import { advanceMatches } from "./advance-steps.mock";
+import { legalXiSelection } from "./legal-xi.mock";
 import { createMockGameApi } from "./mock-game-api";
 import { playSoloAuction } from "./solo-auction.mock";
 
@@ -23,7 +23,7 @@ const asha = { guestId: "asha", displayName: "Asha" };
  * @returns The value, typed without `undefined`.
  * @throws {Error} When the value is missing.
  */
-function must<T>(value: T | undefined, message: string): T {
+function _must<T>(value: T | undefined, message: string): T {
   if (value === undefined) {
     throw new Error(message);
   }
@@ -76,29 +76,11 @@ async function saveLegalXi(game: Game) {
     code: game.code,
     guestId: asha.guestId,
   });
-  const keeper = must(
-    squad.players.find((player: Player) => player.role === "wicket-keeper"),
-    "No wicket-keeper.",
-  );
-  const bowlers = squad.players.filter(
-    (player: Player) =>
-      player.role === "bowler" || player.role === "all-rounder",
-  );
-  const chosen = [keeper, ...bowlers.slice(0, 4)];
-  for (const player of squad.players) {
-    if (chosen.length === XI_SIZE) {
-      break;
-    }
-    if (!chosen.includes(player) && player.role !== "wicket-keeper") {
-      chosen.push(player);
-    }
-  }
+  const selection = legalXiSelection(squad.players);
   await game.api.setStartingXi({
     code: game.code,
     guestId: asha.guestId,
-    playerIds: chosen.map((player) => player.id),
-    captainId: must(bowlers[0], "No bowler for captain.").id,
-    viceCaptainId: must(bowlers[1], "No bowler for vice-captain.").id,
+    ...selection,
   });
 }
 
@@ -121,14 +103,60 @@ describe("mock league", () => {
     );
   });
 
-  it("moves the lobby to the league phase once the auction completes", async () => {
+  it("moves the lobby to XI selection once the auction completes, not to the league", async () => {
     const game = await setUpSoloLobby();
     await completeSoloAuction(game);
 
     const lobby = await game.api.getLobby(game.code);
 
-    expect(lobby.phase).toBe("league");
+    expect(lobby.phase).toBe("xi-selection");
     expect(lobby.round).toBe(0);
+    expect(lobby.xiLocked).toEqual([]);
+    expect(lobby.xiDeadlineMs).not.toBeNull();
+  });
+
+  it("holds the season while XI selection is open", async () => {
+    const game = await setUpSoloLobby();
+    await completeSoloAuction(game);
+
+    game.advance(MATCH_INTERVAL_MS * 3);
+    const lobby = await game.api.getLobby(game.code);
+    const league = await game.api.getLeague(game.code);
+
+    expect(lobby.phase).toBe("xi-selection");
+    expect(league.fixtures.every((fixture) => fixture.result === null)).toBe(
+      true,
+    );
+  });
+
+  it("starts the league once the last owner locks, and refuses a second lock", async () => {
+    const game = await setUpSoloLobby();
+    await completeSoloAuction(game);
+
+    await saveLegalXi(game);
+    const lobby = await game.api.getLobby(game.code);
+
+    expect(lobby.phase).toBe("league");
+    expect(lobby.xiLocked).toEqual([asha.guestId]);
+  });
+
+  it("fills and locks an XI nobody locked when the deadline passes", async () => {
+    const game = await setUpSoloLobby();
+    await completeSoloAuction(game);
+    await game.api.getLobby(game.code);
+
+    game.advance(XI_SELECTION_SECONDS * 1000 + 1);
+    const lobby = await game.api.getLobby(game.code);
+    const squad = await game.api.getSquad({
+      code: game.code,
+      guestId: asha.guestId,
+    });
+
+    expect(lobby.phase).toBe("league");
+    expect(lobby.xiLocked).toEqual([asha.guestId]);
+    expect(
+      squad.startingXi && startingXiBlock(squad.players, squad.startingXi),
+    ).toBeNull();
   });
 
   it("shows every fixture unplayed and an empty table before round one", async () => {

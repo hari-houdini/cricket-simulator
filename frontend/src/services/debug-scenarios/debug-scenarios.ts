@@ -1,13 +1,12 @@
 import { array } from "zod";
-
 import { BID_TIMER_MS, SQUAD_SIZE } from "../../shared/const/auction.const";
 import { LEAGUE_MATCHES } from "../../shared/const/league.const";
-import { XI_SIZE } from "../../shared/const/squad.const";
 import { debugScenarioSchema } from "../../shared/types/debug-scenario.schema";
 import type { DebugScenario } from "../../shared/types/debug-scenario.types";
 import type { GameApi } from "../../shared/types/game-api.types";
 import { squadLock } from "../../shared/utils/squad-composition";
 import { advanceMatches, SEASON_STEPS } from "../game-api/advance-steps.mock";
+import { legalXiSelection } from "../game-api/legal-xi.mock";
 
 /** An owner a scenario seats in the lobby, besides the viewer. */
 type Seat = {
@@ -245,31 +244,11 @@ async function saveLegalXi(
   guestId: string,
 ): Promise<void> {
   const squad = await api.getSquad({ code, guestId });
-  const keeper = squad.players.find(
-    (player) => player.role === "wicket-keeper",
-  );
-  const bowlers = squad.players.filter(
-    (player) => player.role === "bowler" || player.role === "all-rounder",
-  );
-  const [captain, viceCaptain] = bowlers;
-  if (!keeper || !captain || !viceCaptain) {
-    throw new Error("The squad cannot make a legal starting XI.");
-  }
-  const chosen = [keeper, ...bowlers.slice(0, 4)];
-  for (const player of squad.players) {
-    if (chosen.length === XI_SIZE) {
-      break;
-    }
-    if (!chosen.includes(player) && player.role !== "wicket-keeper") {
-      chosen.push(player);
-    }
-  }
+  const selection = legalXiSelection(squad.players);
   await api.setStartingXi({
     code,
     guestId,
-    playerIds: chosen.map((player) => player.id),
-    captainId: captain.id,
-    viceCaptainId: viceCaptain.id,
+    ...selection,
   });
 }
 

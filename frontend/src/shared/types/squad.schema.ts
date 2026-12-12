@@ -15,6 +15,12 @@ export const startingXiSchema = object({
   playerIds: array(playerIdSchema).length(XI_SIZE),
   captainId: playerIdSchema,
   viceCaptainId: playerIdSchema,
+  /**
+   * The 12th player named with the XI, from the squad players outside it. How the
+   * impact player enters a match is undecided (`docs/game-design.md` Open Item 10),
+   * so this is stored and shown, and the simulator ignores it.
+   */
+  impactPlayerId: playerIdSchema.nullish(),
 });
 
 /**
@@ -48,6 +54,7 @@ export const setStartingXiInputSchema = object({
   playerIds: array(playerIdSchema),
   captainId: playerIdSchema,
   viceCaptainId: playerIdSchema,
+  impactPlayerId: playerIdSchema.nullish(),
 });
 
 /** Input for the one free substitution: `outPlayerId` leaves the XI for `inPlayerId`. */

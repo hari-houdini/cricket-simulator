@@ -14,9 +14,12 @@ use crate::match_simulator::{MatchKind, MatchOutcome, ModifierConfig, Side};
 use crate::models::Player;
 use crate::playoffs::{FINAL_ROUND, PlayoffBracket, PlayoffError};
 use crate::schedule::{Fixture, ScheduleError, lobby_schedule};
+use crate::seed::{GameRng, seed_from};
 use crate::squad::{SQUAD_SIZE, SquadError, validate_starting_xi};
 use crate::standings::{FranchiseRecord, league_table};
-use crate::system_squad::{SystemSquadError, fill_system_squad, strongest_legal_xi};
+use crate::system_squad::{
+    SystemSquadError, fill_system_squad, random_legal_xi, strongest_legal_xi,
+};
 
 /// Rounds in the league phase.
 const LEAGUE_ROUNDS: u32 = 14;
@@ -28,6 +31,9 @@ pub const MAX_OWNERS: usize = 10;
 /// the clock is kept on the server (ADR 0008).
 pub const MATCH_INTERVAL_MS: u64 = 1500;
 
+/// How long owners have to lock a starting XI, in milliseconds: 2 minutes (ADR 0012).
+pub const XI_SELECTION_MS: u64 = 120_000;
+
 /// Where the lobby is in the season (ARCHITECTURE.md, Lobby).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -36,6 +42,10 @@ pub enum Phase {
     Waiting,
     /// The live auction is running, or has finished and the season is being set up.
     Auction,
+    /// The auction is over and every owner picks and locks a starting XI. Ends when every owner has
+    /// locked, or at the deadline, when the game fills the XIs that are not locked.
+    #[serde(rename = "xi-selection")]
+    XiSelection,
     /// The league is being played round by round.
     League,
     /// The playoff bracket is being played.
@@ -72,6 +82,10 @@ pub struct StartingXi {
     pub captain_id: String,
     /// The vice-captain, who earns 1.25x fantasy points.
     pub vice_captain_id: String,
+    /// The 12th player, from the squad and outside the XI. Stored and shown; the simulator does not
+    /// use it yet (docs/game-design.md, Open Item 10).
+    #[serde(default)]
+    pub impact_player_id: Option<String>,
 }
 
 /// One franchise's squad at the end of the auction.
@@ -87,6 +101,9 @@ pub struct SquadEntry {
     pub starting_xi: Option<StartingXi>,
     /// Whether the one free substitution has been spent (docs/game-design.md section 4).
     pub substitution_used: bool,
+    /// Whether the XI is locked in XI selection. System squads start locked.
+    #[serde(default)]
+    pub xi_locked: bool,
 }
 
 /// Why a substitution was refused. The reasons match `SubstitutionBlock` in the frontend.
@@ -190,6 +207,9 @@ pub struct Lobby {
     /// When the current pause began, so the clock can stand still for its length.
     #[serde(default)]
     paused_at_ms: Option<u64>,
+    /// When XI selection ends, in milliseconds. `None` until the auction has ended.
+    #[serde(default)]
+    xi_deadline_ms: Option<u64>,
 }
 
 /// A substitution as the season keeps it: who came off, who came on, and where in the season it
@@ -244,6 +264,7 @@ impl Lobby {
             skipped_after: None,
             next_match_at_ms: None,
             paused_at_ms: None,
+            xi_deadline_ms: None,
         }
     }
 
@@ -334,7 +355,7 @@ impl Lobby {
     /// @returns The round number.
     pub fn round(&self) -> u32 {
         match self.phase {
-            Phase::Waiting | Phase::Auction => 0,
+            Phase::Waiting | Phase::Auction | Phase::XiSelection => 0,
             Phase::League => self.league.last().map_or(0, |played| played.round),
             Phase::Playoffs => {
                 LEAGUE_ROUNDS
@@ -489,7 +510,7 @@ impl Lobby {
         self.auction = Some(auction);
         self.phase = Phase::Auction;
         let closed = self.settle_disconnected(at_ms)?;
-        self.finish_auction_if_complete()?;
+        self.finish_auction_if_complete(at_ms)?;
         Ok(closed)
     }
 
@@ -505,7 +526,7 @@ impl Lobby {
         auction
             .place_bid(guest_id, amount, at_ms)
             .map_err(LobbyError::Auction)?;
-        self.finish_auction_if_complete()
+        self.finish_auction_if_complete(at_ms)
     }
 
     /// Passes on the open lot.
@@ -524,7 +545,7 @@ impl Lobby {
             closed.push(outcome);
         }
         closed.extend(self.settle_disconnected(at_ms)?);
-        self.finish_auction_if_complete()?;
+        self.finish_auction_if_complete(at_ms)?;
         Ok(closed)
     }
 
@@ -540,7 +561,7 @@ impl Lobby {
             closed.push(outcome);
         }
         closed.extend(self.settle_disconnected(at_ms)?);
-        self.finish_auction_if_complete()?;
+        self.finish_auction_if_complete(at_ms)?;
         Ok(closed)
     }
 
@@ -550,6 +571,7 @@ impl Lobby {
     /// @param player_ids - The 11 player IDs in batting order.
     /// @param captain_id - The captain, from the XI.
     /// @param vice_captain_id - The vice-captain, from the XI and not the captain.
+    /// @param impact_player_id - The 12th player, if named. Kept only if from the squad and outside the XI.
     /// @returns `Ok(())` when the XI is saved.
     /// @throws Returns a {@link LobbyError} if the XI is locked, the guest is not an owner, or the XI is illegal.
     pub fn set_starting_xi(
@@ -558,16 +580,30 @@ impl Lobby {
         player_ids: Vec<String>,
         captain_id: &str,
         vice_captain_id: &str,
+        impact_player_id: Option<&str>,
     ) -> Result<(), LobbyError> {
         self.require_squads_phase()?;
+        let selecting = self.phase == Phase::XiSelection;
         let entry = self.owner_entry_mut(guest_id)?;
+        if selecting && entry.xi_locked {
+            return Err(LobbyError::XiLocked);
+        }
         validate_starting_xi(&entry.players, &player_ids, captain_id, vice_captain_id)
             .map_err(LobbyError::InvalidXi)?;
+        let impact_player_id = impact_player_id
+            .filter(|id| {
+                entry.players.iter().any(|player| player.id == *id)
+                    && !player_ids.iter().any(|in_xi| in_xi == id)
+            })
+            .map(str::to_string);
         entry.starting_xi = Some(StartingXi {
             player_ids,
             captain_id: captain_id.to_string(),
             vice_captain_id: vice_captain_id.to_string(),
+            impact_player_id,
         });
+        entry.xi_locked = true;
+        self.settle_xi_selection(0);
         Ok(())
     }
 
@@ -664,6 +700,7 @@ impl Lobby {
             player_ids,
             captain_id,
             vice_captain_id,
+            impact_player_id: xi.impact_player_id.clone(),
         });
         entry.substitution_used = true;
         self.substituting.remove(guest_id);
@@ -786,6 +823,7 @@ impl Lobby {
         now_ms: u64,
         config: &ModifierConfig,
     ) -> Result<Vec<MatchOutcome>, LobbyError> {
+        self.settle_xi_selection(now_ms);
         self.sync_pause(now_ms);
         if self.sim_paused() || !matches!(self.phase, Phase::League | Phase::Playoffs) {
             return Ok(Vec::new());
@@ -951,6 +989,7 @@ impl Lobby {
                 captain_id: ids[0].clone(),
                 vice_captain_id: ids[1].clone(),
                 player_ids: ids,
+                impact_player_id: None,
             });
         }
     }
@@ -1088,9 +1127,10 @@ impl Lobby {
     /// and starts the league. Owners who are still active keep their squads. Every other
     /// franchise is a system squad, filled from the unsold pool and the released players.
     ///
+    /// @param at_ms - The current time, which starts the XI selection clock.
     /// @returns `Ok(())` once the squads are built, or immediately if the auction is still running.
     /// @throws Returns a {@link LobbyError} if a system squad cannot be filled or the schedule is invalid.
-    fn finish_auction_if_complete(&mut self) -> Result<(), LobbyError> {
+    fn finish_auction_if_complete(&mut self, at_ms: u64) -> Result<(), LobbyError> {
         let Some(auction) = self.auction.as_ref() else {
             return Ok(());
         };
@@ -1113,6 +1153,7 @@ impl Lobby {
                     players: owner.squad.clone(),
                     starting_xi: None,
                     substitution_used: false,
+                    xi_locked: false,
                 }),
                 _ => {
                     let players = fill_system_squad(&franchise_id, &mut pool)
@@ -1121,6 +1162,7 @@ impl Lobby {
                         captain_id: ids[0].clone(),
                         vice_captain_id: ids[1].clone(),
                         player_ids: ids,
+                        impact_player_id: None,
                     });
                     squads.push(SquadEntry {
                         franchise_id,
@@ -1128,14 +1170,80 @@ impl Lobby {
                         players,
                         starting_xi,
                         substitution_used: false,
+                        xi_locked: true,
                     });
                 }
             }
         }
         self.squads = squads;
         self.schedule = lobby_schedule(&self.template, &self.id).map_err(LobbyError::Schedule)?;
-        self.phase = Phase::League;
+        // The season waits for every owner to lock a starting XI. With no owners, nobody can lock.
+        let has_owners = self
+            .squads
+            .iter()
+            .any(|entry| entry.owner_guest_id.is_some());
+        if has_owners {
+            self.phase = Phase::XiSelection;
+            self.xi_deadline_ms = Some(at_ms + XI_SELECTION_MS);
+        } else {
+            self.phase = Phase::League;
+        }
         Ok(())
+    }
+
+    /// When XI selection ends.
+    ///
+    /// @returns The deadline in milliseconds, or `None` before the auction has ended.
+    pub fn xi_deadline_ms(&self) -> Option<u64> {
+        self.xi_deadline_ms
+    }
+
+    /// The owners who have locked their XI, in squad order.
+    ///
+    /// @returns Their guest IDs.
+    pub fn xi_locked_guests(&self) -> Vec<String> {
+        self.squads
+            .iter()
+            .filter(|entry| entry.xi_locked)
+            .filter_map(|entry| entry.owner_guest_id.clone())
+            .collect()
+    }
+
+    /// Starts the league once every owner has locked, or the deadline has passed. At the deadline
+    /// the game fills each XI that is not locked with a legal XI chosen at random, seeded by the
+    /// lobby and the owner, and locks it.
+    ///
+    /// @param now_ms - The current time.
+    fn settle_xi_selection(&mut self, now_ms: u64) {
+        if self.phase != Phase::XiSelection {
+            return;
+        }
+        let late = self
+            .xi_deadline_ms
+            .is_some_and(|deadline| now_ms >= deadline);
+        let everyone_locked = self
+            .squads
+            .iter()
+            .filter(|entry| entry.owner_guest_id.is_some())
+            .all(|entry| entry.xi_locked);
+        if !late && !everyone_locked {
+            return;
+        }
+        let lobby_id = self.id.clone();
+        for entry in self.squads.iter_mut().filter(|entry| !entry.xi_locked) {
+            let owner = entry.owner_guest_id.clone().unwrap_or_default();
+            let seed = seed_from(&["xi-fill", &lobby_id, &owner]);
+            if let Some(ids) = random_legal_xi(&entry.players, &mut GameRng::from_seed(seed)) {
+                entry.starting_xi = Some(StartingXi {
+                    captain_id: ids[0].clone(),
+                    vice_captain_id: ids[1].clone(),
+                    player_ids: ids,
+                    impact_player_id: None,
+                });
+            }
+            entry.xi_locked = true;
+        }
+        self.phase = Phase::League;
     }
 
     /// Checks the lobby is in the expected phase.
@@ -1159,7 +1267,7 @@ impl Lobby {
         if !self.league.is_empty() {
             return Err(LobbyError::XiLocked);
         }
-        if self.phase != Phase::League {
+        if !matches!(self.phase, Phase::XiSelection | Phase::League) {
             return Err(LobbyError::WrongPhase { phase: self.phase });
         }
         Ok(())
@@ -1439,7 +1547,7 @@ mod tests {
         let captain = legal[0].clone();
         let vice = legal[1].clone();
         lobby
-            .set_starting_xi("guest-a", legal, &captain, &vice)
+            .set_starting_xi("guest-a", legal, &captain, &vice, None)
             .expect("the legal XI is accepted");
     }
 
@@ -1450,7 +1558,7 @@ mod tests {
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
-        let result = lobby.set_starting_xi("guest-a", vec!["x".to_string()], "x", "x");
+        let result = lobby.set_starting_xi("guest-a", vec!["x".to_string()], "x", "x", None);
         assert!(matches!(
             result,
             Err(LobbyError::InvalidXi(SquadError::WrongXiSize { found: 1 }))
@@ -1493,41 +1601,117 @@ mod tests {
     }
 
     #[test]
-    fn an_owner_with_no_saved_xi_gets_the_strongest_legal_xi_before_round_one() {
+    fn the_auction_ends_in_xi_selection_and_the_season_waits_for_every_owner() {
         let (ids, players, template) = seed();
         let mut lobby = new_lobby(ids, template);
         seat(&mut lobby, "guest-a", "csk");
         lobby.start_auction(players, 0).expect("auction starts");
         run_auction(&mut lobby, &["guest-a"]);
-        let expected = {
-            let owned = lobby
-                .squads()
-                .iter()
-                .find(|entry| entry.owner_guest_id.as_deref() == Some("guest-a"))
-                .expect("owner keeps a squad");
-            strongest_legal_xi(&owned.players).expect("the bought squad has a legal XI")
-        };
+
+        assert_eq!(lobby.phase(), Phase::XiSelection);
+        assert!(lobby.xi_deadline_ms().is_some());
+        assert!(lobby.xi_locked_guests().is_empty());
+        lobby
+            .advance_clock(60_000, &ModifierConfig::default())
+            .expect("a clock read before the deadline");
+        assert_eq!(lobby.phase(), Phase::XiSelection);
+        assert_eq!(lobby.matches_played(), 0);
+    }
+
+    #[test]
+    fn the_last_owner_to_lock_starts_the_league_and_cannot_lock_twice() {
+        let (ids, players, template) = seed();
+        let mut lobby = new_lobby(ids, template);
+        seat(&mut lobby, "guest-a", "csk");
+        lobby.start_auction(players, 0).expect("auction starts");
+        run_auction(&mut lobby, &["guest-a"]);
+        let squad = lobby
+            .squads()
+            .iter()
+            .find(|entry| entry.owner_guest_id.as_deref() == Some("guest-a"))
+            .expect("owner keeps a squad")
+            .players
+            .clone();
+        let legal = strongest_legal_xi(&squad).expect("a legal XI");
+        let bench = squad
+            .iter()
+            .find(|player| !legal.contains(&player.id))
+            .expect("a bench player")
+            .id
+            .clone();
 
         lobby
-            .advance(&ModifierConfig::default())
-            .expect("round one plays with the default XI");
+            .set_starting_xi("guest-a", legal.clone(), &legal[0], &legal[1], Some(&bench))
+            .expect("locks");
 
+        assert_eq!(lobby.phase(), Phase::League);
+        assert_eq!(lobby.xi_locked_guests(), vec!["guest-a".to_string()]);
         let stored = lobby
             .squads()
             .iter()
             .find(|entry| entry.owner_guest_id.as_deref() == Some("guest-a"))
-            .and_then(|entry| entry.starting_xi.as_ref())
-            .expect("the default XI is stored");
-        assert_eq!(stored.player_ids, expected);
-        assert_eq!(stored.captain_id, expected[0]);
-        assert_eq!(stored.vice_captain_id, expected[1]);
-        assert!(
-            matches!(
-                lobby.set_starting_xi("guest-a", expected.clone(), &expected[0], &expected[1]),
-                Err(LobbyError::XiLocked)
-            ),
-            "the default XI is locked once round one is played"
-        );
+            .and_then(|entry| entry.starting_xi.clone())
+            .expect("stored");
+        assert_eq!(stored.impact_player_id, Some(bench));
+    }
+
+    #[test]
+    fn an_owner_who_did_not_lock_gets_a_legal_xi_at_the_deadline() {
+        let (ids, players, template) = seed();
+        let mut lobby = new_lobby(ids, template);
+        seat(&mut lobby, "guest-a", "csk");
+        seat(&mut lobby, "guest-b", "mi");
+        lobby.start_auction(players, 0).expect("auction starts");
+        run_auction(&mut lobby, &["guest-a", "guest-b"]);
+        let deadline = lobby.xi_deadline_ms().expect("a deadline");
+
+        lobby
+            .advance_clock(deadline - 1, &ModifierConfig::default())
+            .expect("early read");
+        assert_eq!(lobby.phase(), Phase::XiSelection);
+        lobby
+            .advance_clock(deadline, &ModifierConfig::default())
+            .expect("deadline read");
+
+        assert_eq!(lobby.phase(), Phase::League);
+        assert_eq!(lobby.xi_locked_guests().len(), 2);
+        for entry in lobby.squads().iter().filter(|e| e.owner_guest_id.is_some()) {
+            let xi = entry.starting_xi.as_ref().expect("an XI was filled");
+            validate_starting_xi(
+                &entry.players,
+                &xi.player_ids,
+                &xi.captain_id,
+                &xi.vice_captain_id,
+            )
+            .expect("the filled XI is legal");
+        }
+    }
+
+    #[test]
+    fn a_locked_xi_cannot_be_locked_again_during_xi_selection() {
+        let (ids, players, template) = seed();
+        let mut lobby = new_lobby(ids, template);
+        seat(&mut lobby, "guest-a", "csk");
+        seat(&mut lobby, "guest-b", "mi");
+        lobby.start_auction(players, 0).expect("auction starts");
+        run_auction(&mut lobby, &["guest-a", "guest-b"]);
+        let squad = lobby
+            .squads()
+            .iter()
+            .find(|entry| entry.owner_guest_id.as_deref() == Some("guest-a"))
+            .expect("owner keeps a squad")
+            .players
+            .clone();
+        let legal = strongest_legal_xi(&squad).expect("a legal XI");
+        lobby
+            .set_starting_xi("guest-a", legal.clone(), &legal[0], &legal[1], None)
+            .expect("locks");
+
+        assert_eq!(lobby.phase(), Phase::XiSelection);
+        assert!(matches!(
+            lobby.set_starting_xi("guest-a", legal.clone(), &legal[0], &legal[1], None),
+            Err(LobbyError::XiLocked)
+        ));
     }
 
     #[test]
@@ -1545,6 +1729,7 @@ mod tests {
         owned
             .players
             .retain(|player| player.role != Role::WicketKeeper);
+        lobby.settle_xi_selection(u64::MAX);
 
         assert!(matches!(
             lobby.advance(&ModifierConfig::default()),
@@ -1624,7 +1809,7 @@ mod tests {
             .clone();
         let legal = strongest_legal_xi(&squad.players).expect("a legal XI");
         lobby
-            .set_starting_xi("guest-a", legal.clone(), &legal[0], &legal[1])
+            .set_starting_xi("guest-a", legal.clone(), &legal[0], &legal[1], None)
             .expect("XI saved");
 
         // Same role as the player leaving, so the XI stays legal after the swap. Leadership is
@@ -1702,7 +1887,7 @@ mod tests {
                 .clone();
             let legal = strongest_legal_xi(&squad.players).expect("a legal XI");
             lobby
-                .set_starting_xi(guest, legal.clone(), &legal[0], &legal[1])
+                .set_starting_xi(guest, legal.clone(), &legal[0], &legal[1], None)
                 .expect("XI saved");
         }
         lobby
@@ -2014,6 +2199,7 @@ mod tests {
         owned
             .players
             .retain(|player| player.role != Role::WicketKeeper);
+        lobby.settle_xi_selection(u64::MAX);
         let config = ModifierConfig::default();
         lobby.advance_clock(0, &config).expect("clock starts");
 

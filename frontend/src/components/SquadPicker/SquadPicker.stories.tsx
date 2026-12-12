@@ -65,12 +65,12 @@ export const LockedWithSubstitution: Story = {
   args: { squad: lockedSquad },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText("Starting XI is locked")).toBeVisible();
-    await userEvent.selectOptions(canvas.getByLabelText("Player out"), "bat5");
-    await userEvent.selectOptions(canvas.getByLabelText("Player in"), "bat6");
+    await userEvent.selectOptions(canvas.getByLabelText("Player out"), "bat4");
+    await userEvent.selectOptions(canvas.getByLabelText("Player in"), "bat5");
     await userEvent.click(
       canvas.getByRole("button", { name: "Make substitution" }),
     );
-    await expect(args.onSubstitute).toHaveBeenCalledWith("bat5", "bat6");
+    await expect(args.onSubstitute).toHaveBeenCalledWith("bat4", "bat5");
   },
 };
 

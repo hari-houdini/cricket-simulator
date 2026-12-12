@@ -1,6 +1,6 @@
 //! Squad and starting XI rules (docs/game-design.md section 4).
 
-use crate::models::{Lakhs, Player, Role};
+use crate::models::{Category, Lakhs, Player, Role};
 
 /// Players drafted by each owner (GLOSSARY.md, Squad).
 pub const SQUAD_SIZE: usize = 15;
@@ -8,8 +8,18 @@ pub const SQUAD_SIZE: usize = 15;
 pub const XI_SIZE: usize = 11;
 /// Each owner's purse at the start of the auction, ₹100cr in lakhs.
 pub const PURSE_LAKHS: Lakhs = 10_000;
-/// Minimum bowlers and bowling all-rounders in a starting XI.
-pub const MIN_BOWLING_OPTIONS: usize = 4;
+/// The fewest players of each role in the starting XI, in rule order. 9 of the 11 places are
+/// reserved; the other 2 are flex slots for any role (docs/adr/0012-starting-xi-selection.md).
+pub const XI_ROLE_MINIMUMS: [(Role, usize); 4] = [
+    (Role::Batter, 3),
+    (Role::WicketKeeper, 1),
+    (Role::AllRounder, 2),
+    (Role::Bowler, 3),
+];
+/// The most overseas players in the starting XI.
+pub const XI_MAX_OVERSEAS: usize = 4;
+/// The fewest uncapped Indian players in the starting XI.
+pub const XI_MIN_UNCAPPED: usize = 2;
 
 /// Why a squad or starting XI breaks a rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,10 +34,12 @@ pub enum SquadError {
     WrongXiSize { found: usize },
     /// A starting XI player is not in the squad.
     NotInSquad(String),
-    /// The starting XI does not have exactly one wicket-keeper.
-    WicketKeeperCount { found: usize },
-    /// The starting XI has fewer than 4 bowling options.
-    NotEnoughBowlingOptions { found: usize },
+    /// The starting XI has fewer players of a role than its minimum.
+    RoleMinimum { role: Role, found: usize },
+    /// The starting XI has more than 4 overseas players.
+    TooManyOverseas { found: usize },
+    /// The starting XI has fewer than 2 uncapped Indian players.
+    TooFewUncapped { found: usize },
     /// The captain is not in the starting XI.
     CaptainNotInXi,
     /// The vice-captain is not in the starting XI.
@@ -114,30 +126,41 @@ pub fn validate_starting_xi(
         .filter(|player| xi_ids.contains(&player.id))
         .collect();
 
-    let keepers = xi
-        .iter()
-        .filter(|player| player.role == Role::WicketKeeper)
-        .count();
-    if keepers != 1 {
-        return Err(SquadError::WicketKeeperCount { found: keepers });
+    match xi_composition_error(&xi) {
+        Some(error) => Err(error),
+        None => Ok(()),
     }
+}
 
-    let bowling_options = xi
-        .iter()
-        .filter(|player| player.role.is_bowling_option())
-        .count();
-    if bowling_options < MIN_BOWLING_OPTIONS {
-        return Err(SquadError::NotEnoughBowlingOptions {
-            found: bowling_options,
-        });
+/// Checks the composition rules of a full starting XI: role minimums, the overseas cap and the
+/// uncapped Indian minimum, in that order. The size and captain checks are separate.
+///
+/// @param xi - The 11 players.
+/// @returns The first rule broken, or `None` when the composition is legal.
+pub fn xi_composition_error(xi: &[&Player]) -> Option<SquadError> {
+    for (role, minimum) in XI_ROLE_MINIMUMS {
+        let found = xi.iter().filter(|player| player.role == role).count();
+        if found < minimum {
+            return Some(SquadError::RoleMinimum { role, found });
+        }
     }
-    Ok(())
+    let overseas = xi.iter().filter(|player| player.overseas).count();
+    if overseas > XI_MAX_OVERSEAS {
+        return Some(SquadError::TooManyOverseas { found: overseas });
+    }
+    let uncapped = xi
+        .iter()
+        .filter(|player| !player.overseas && player.category == Category::Uncapped)
+        .count();
+    if uncapped < XI_MIN_UNCAPPED {
+        return Some(SquadError::TooFewUncapped { found: uncapped });
+    }
+    None
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::Category;
 
     fn player(id: &str, role: Role, base_price: Lakhs) -> Player {
         Player {
@@ -167,6 +190,14 @@ mod tests {
         }
         for index in 0..8 {
             players.push(player(&format!("bat-{index}"), Role::Batter, 100));
+        }
+        // bat-0 and bat-1 are the uncapped Indian players; bat-5 to bat-7 are overseas.
+        for batter in players.iter_mut().filter(|p| p.id.starts_with("bat-")) {
+            match batter.id.as_str() {
+                "bat-0" | "bat-1" => batter.category = Category::Uncapped,
+                "bat-5" | "bat-6" | "bat-7" => batter.overseas = true,
+                _ => {}
+            }
         }
         players
     }
@@ -228,23 +259,100 @@ mod tests {
     #[test]
     fn rejects_an_xi_without_a_wicket_keeper() {
         let mut ids = legal_xi_ids();
-        ids[0] = "bat-7".to_string();
+        ids[0] = "bat-4".to_string();
         assert_eq!(
             validate_starting_xi(&legal_squad(), &ids, "bat-0", "bat-1"),
-            Err(SquadError::WicketKeeperCount { found: 0 })
+            Err(SquadError::RoleMinimum {
+                role: Role::WicketKeeper,
+                found: 0
+            })
         );
     }
 
     #[test]
-    fn rejects_an_xi_with_fewer_than_four_bowling_options() {
-        // Swap one bowler and both all-rounders for batters: 3 bowling options left.
+    fn rejects_an_xi_with_too_few_bowlers() {
+        // Swap two bowlers for batters: 2 bowlers left, with 2 all-rounders and 6 batters.
         let mut ids = legal_xi_ids();
-        ids[1] = "bat-6".to_string();
-        ids[5] = "bat-7".to_string();
-        ids[6] = "bat-5".to_string();
+        ids[1] = "bat-4".to_string();
+        ids[2] = "bat-5".to_string();
         assert_eq!(
             validate_starting_xi(&legal_squad(), &ids, "bat-0", "bat-1"),
-            Err(SquadError::NotEnoughBowlingOptions { found: 3 })
+            Err(SquadError::RoleMinimum {
+                role: Role::Bowler,
+                found: 2
+            })
+        );
+    }
+
+    #[test]
+    fn rejects_an_xi_with_too_few_all_rounders() {
+        let mut ids = legal_xi_ids();
+        ids[5] = "bat-4".to_string();
+        assert_eq!(
+            validate_starting_xi(&legal_squad(), &ids, "bat-0", "bat-1"),
+            Err(SquadError::RoleMinimum {
+                role: Role::AllRounder,
+                found: 1
+            })
+        );
+    }
+
+    #[test]
+    fn rejects_an_xi_with_too_few_batters() {
+        // 2 batters, 3 wicket-keepers, 2 all-rounders and 4 bowlers.
+        let mut squad = legal_squad();
+        squad.push(player("wk2", Role::WicketKeeper, 100));
+        squad.push(player("wk3", Role::WicketKeeper, 100));
+        let mut ids = vec!["wk".to_string(), "wk2".to_string(), "wk3".to_string()];
+        ids.extend((0..4).map(|index| format!("bowler-{index}")));
+        ids.extend((0..2).map(|index| format!("ar-{index}")));
+        ids.extend((0..2).map(|index| format!("bat-{index}")));
+        assert_eq!(
+            validate_starting_xi(&squad, &ids, "bat-0", "bat-1"),
+            Err(SquadError::RoleMinimum {
+                role: Role::Batter,
+                found: 2
+            })
+        );
+    }
+
+    #[test]
+    fn accepts_a_second_wicket_keeper_in_a_flex_slot() {
+        let mut squad = legal_squad();
+        squad.push(player("wk2", Role::WicketKeeper, 100));
+        let mut ids = legal_xi_ids();
+        ids[10] = "wk2".to_string();
+        assert_eq!(validate_starting_xi(&squad, &ids, "bat-0", "bat-1"), Ok(()));
+    }
+
+    #[test]
+    fn rejects_an_xi_with_five_overseas_players() {
+        let mut squad = legal_squad();
+        for index in 0..5 {
+            squad.push(Player {
+                overseas: true,
+                ..player(&format!("os-{index}"), Role::Batter, 100)
+            });
+        }
+        let mut ids = legal_xi_ids();
+        // wk, 3 bowlers, 2 all-rounders, then the 5 overseas batters.
+        ids.truncate(7);
+        ids.remove(4);
+        ids.extend((0..5).map(|index| format!("os-{index}")));
+        assert_eq!(
+            validate_starting_xi(&squad, &ids, "os-0", "os-1"),
+            Err(SquadError::TooManyOverseas { found: 5 })
+        );
+    }
+
+    #[test]
+    fn rejects_an_xi_with_too_few_uncapped_players() {
+        let mut ids = legal_xi_ids();
+        ids[7] = "bat-4".to_string();
+        ids[8] = "bat-6".to_string();
+        assert_eq!(
+            validate_starting_xi(&legal_squad(), &ids, "bat-2", "bat-3"),
+            Err(SquadError::TooFewUncapped { found: 0 })
         );
     }
 

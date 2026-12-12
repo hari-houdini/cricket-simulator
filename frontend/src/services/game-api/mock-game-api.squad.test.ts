@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-
 import { SQUAD_SIZE } from "../../shared/const/auction.const";
-import { XI_SIZE } from "../../shared/const/squad.const";
 import type { Player } from "../../shared/types/player.types";
 import {
   AuctionNotStartedError,
@@ -10,6 +8,7 @@ import {
   XiBlockedError,
 } from "../../shared/utils/game-api.errors";
 import { startingXiBlock } from "../../shared/utils/squad-rules";
+import { legalXiSelection } from "./legal-xi.mock";
 import { createMockGameApi } from "./mock-game-api";
 import { playSoloAuction } from "./solo-auction.mock";
 
@@ -77,29 +76,7 @@ async function completeSoloAuction(
  * @returns The ids and the captain and vice-captain.
  */
 function legalXi(players: readonly Player[]) {
-  const keeper = players.find((player) => player.role === "wicket-keeper");
-  const bowlers = players.filter(
-    (player) =>
-      player.role === "bowler" ||
-      (player.role === "all-rounder" && player.bowling >= 50),
-  );
-  if (!keeper || bowlers.length < 4) {
-    throw new Error("The squad cannot make a legal starting XI.");
-  }
-  const chosen = [keeper, ...bowlers.slice(0, 4)];
-  for (const player of players) {
-    if (chosen.length === XI_SIZE) {
-      break;
-    }
-    if (!chosen.includes(player)) {
-      chosen.push(player);
-    }
-  }
-  return {
-    playerIds: chosen.map((player) => player.id),
-    captainId: must(bowlers[0], "No first bowling option.").id,
-    viceCaptainId: must(bowlers[1], "No second bowling option.").id,
-  };
+  return legalXiSelection(players);
 }
 
 describe("mock squad", () => {
@@ -180,32 +157,19 @@ describe("mock squad", () => {
       guestId: asha.guestId,
     });
     const selection = legalXi(squad.players);
-    const keeperId = must(
-      squad.players.find((player) => player.role === "wicket-keeper"),
-      "No wicket-keeper in the squad.",
-    ).id;
-    const bench = must(
-      squad.players.find(
-        (player) =>
-          player.role !== "wicket-keeper" &&
-          !selection.playerIds.includes(player.id),
-      ),
-      "No bench player outside the XI.",
-    );
-    const withoutKeeper = {
+    // Two players short of an XI is refused with the size rule, before any role rule.
+    const tooShort = {
       ...selection,
-      playerIds: selection.playerIds.map((id) =>
-        id === keeperId ? bench.id : id,
-      ),
+      playerIds: selection.playerIds.slice(2),
     };
 
     await expect(
       game.api.setStartingXi({
         code: game.code,
         guestId: asha.guestId,
-        ...withoutKeeper,
+        ...tooShort,
       }),
-    ).rejects.toMatchObject({ reason: "no-wicket-keeper" });
+    ).rejects.toMatchObject({ reason: "wrong-size" });
     await expect(
       game.api.setStartingXi({
         code: game.code,

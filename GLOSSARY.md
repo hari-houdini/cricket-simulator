@@ -67,8 +67,19 @@ The 15 players a franchise drafts at auction, within the squad rules.
 _Avoid_: Team (see Franchise), roster
 
 **Starting XI**:
-The 11 players from a squad who play matches.
-_Avoid_: Playing XI, lineup (in prose, lineup is acceptable only for the locked state)
+The 11 players from a squad who play matches, in batting order. It needs at least 3 Batters, 1 Wicket-keeper, 2 All-rounders and 3 Bowlers, at most 4 overseas players and at least 2 uncapped Indian players. The screen where it is picked may be titled "Playing 11".
+_Avoid_: Playing XI in prose, lineup (acceptable only for the locked state)
+
+**Impact player**:
+The 12th player named with the starting XI, chosen from the squad players outside it. Shown last. How they enter a match is not decided yet.
+_Avoid_: Substitute, twelfth man
+
+**XI selection**:
+The phase after the auction in which every owner picks, orders and locks a starting XI within a 2:00 timer. Owners who have not locked when it ends are filled at random from their squad.
+_Avoid_: Team selection
+
+**Locked XI**:
+A starting XI its owner has locked, or that the timer locked for them. It cannot change, apart from the free substitution.
 
 **Captain**:
 The starting-XI player whose fantasy points are multiplied by 1.5.

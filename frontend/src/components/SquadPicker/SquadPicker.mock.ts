@@ -3,8 +3,8 @@ import type { Player } from "../../shared/types/player.types";
 import type { Squad, StartingXi } from "../../shared/types/squad.types";
 
 /**
- * Fixtures for the squad stories. Every player is a capped player, so the base
- * price matches the category, as the schema requires. The bench includes a
+ * Fixtures for the squad stories. The base price matches the category, as the
+ * schema requires. Two batters are uncapped, so a legal XI can meet the XI rules. The bench includes a
  * bowling all-rounder below the threshold, so the rules stories see a real
  * difference.
  */
@@ -40,17 +40,20 @@ export const squadPlayers: readonly Player[] = ROSTER.map(
     name,
     franchiseId: "csk",
     role,
-    category: "capped",
+    category: id === "bat1" || id === "bat2" ? "uncapped" : "capped",
     retired: false,
     overseas: false,
     batting: 60,
     bowling,
     fielding: 60,
-    basePrice: BASE_PRICE_LAKHS_BY_CATEGORY.capped,
+    basePrice:
+      BASE_PRICE_LAKHS_BY_CATEGORY[
+        id === "bat1" || id === "bat2" ? "uncapped" : "capped"
+      ],
   }),
 );
 
-/** A legal XI from the roster: a keeper, four bowlers, the bowling all-rounder and five batters. */
+/** A legal XI from the roster: a keeper, four bowlers, two all-rounders and four batters, two of them uncapped. */
 export const legalXi: StartingXi = {
   playerIds: [
     "wk1",
@@ -59,11 +62,11 @@ export const legalXi: StartingXi = {
     "b3",
     "b4",
     "ar-bowls",
+    "ar-bats",
     "bat1",
     "bat2",
     "bat3",
     "bat4",
-    "bat5",
   ],
   captainId: "bat1",
   viceCaptainId: "b1",

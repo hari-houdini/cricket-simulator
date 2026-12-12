@@ -37,9 +37,12 @@ const XI_REASONS: readonly XiBlock[] = [
   "captain-not-in-xi",
   "vice-captain-not-in-xi",
   "same-captain-and-vice-captain",
+  "too-few-batters",
   "no-wicket-keeper",
-  "too-many-wicket-keepers",
-  "too-few-bowling-options",
+  "too-few-all-rounders",
+  "too-few-bowlers",
+  "too-many-overseas",
+  "too-few-uncapped",
 ];
 
 const SUBSTITUTION_REASONS: readonly SubstitutionBlock[] = [
@@ -181,11 +184,12 @@ describe("describeApiError", () => {
 });
 
 describe("describeXiBlock", () => {
-  it("gives a specific message for every XI rule, with the bowling minimum filled in", () => {
+  it("gives a specific message for every XI rule, with the minimums filled in", () => {
     for (const reason of XI_REASONS) {
       expect(describeXiBlock(reason).length).toBeGreaterThan(0);
     }
-    expect(describeXiBlock("too-few-bowling-options")).toContain("4 bowling");
+    expect(describeXiBlock("too-few-bowlers")).toContain("3 bowlers");
+    expect(describeXiBlock("too-many-overseas")).toContain("4 overseas");
   });
 });
 

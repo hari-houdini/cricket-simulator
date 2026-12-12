@@ -18,5 +18,7 @@
   "skipVoters": [],
   "skipThreshold": 1,
   "substitutions": [],
-  "skippedAfterMatches": null
+  "skippedAfterMatches": null,
+  "xiDeadlineMs": null,
+  "xiLocked": []
 }

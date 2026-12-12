@@ -28,6 +28,7 @@ use crate::errors::{ApiError, from_lobby};
 pub fn lobby(lobby: &Lobby) -> LobbyDto {
     let phase = match lobby.phase() {
         Phase::Waiting | Phase::Auction => "auction",
+        Phase::XiSelection => "xi-selection",
         Phase::League => "league",
         Phase::Playoffs => "playoffs",
         Phase::Complete => "complete",
@@ -73,6 +74,8 @@ pub fn lobby(lobby: &Lobby) -> LobbyDto {
             })
             .collect(),
         skipped_after_matches: lobby.skipped_after(),
+        xi_deadline_ms: lobby.xi_deadline_ms(),
+        xi_locked: lobby.xi_locked_guests(),
     }
 }
 
@@ -220,6 +223,7 @@ fn starting_xi_dto(xi: &StartingXi) -> StartingXiDto {
         player_ids: xi.player_ids.clone(),
         captain_id: xi.captain_id.clone(),
         vice_captain_id: xi.vice_captain_id.clone(),
+        impact_player_id: xi.impact_player_id.clone(),
     }
 }
 

@@ -1,12 +1,8 @@
-import {
-  FIRST_MATCH_ROUND,
-  MIN_BOWLING_OPTIONS,
-  REQUIRED_WICKET_KEEPERS,
-  XI_SIZE,
-} from "../const/squad.const";
+import { FIRST_MATCH_ROUND, XI_SIZE } from "../const/squad.const";
 import type { Player } from "../types/player.types";
 import type { SubstitutionBlock, XiBlock } from "../types/refusal.types";
 import type { StartingXi } from "../types/squad.types";
+import { xiCompositionBlock } from "./xi-composition";
 
 /**
  * A starting XI being checked. The captain and vice-captain are nullable so a
@@ -24,7 +20,7 @@ export type XiSelection = {
  * none is applied here.
  *
  * @param player - The player to check.
- * @returns True when the player counts towards {@link MIN_BOWLING_OPTIONS}.
+ * @returns True when the player is a bowler or an all-rounder.
  */
 export function isBowlingOption(player: Player): boolean {
   return player.role === "bowler" || player.role === "all-rounder";
@@ -70,21 +66,7 @@ export function startingXiBlock(
     return "same-captain-and-vice-captain";
   }
 
-  const wicketKeepers = xi.filter(
-    (player) => player.role === "wicket-keeper",
-  ).length;
-  if (wicketKeepers < REQUIRED_WICKET_KEEPERS) {
-    return "no-wicket-keeper";
-  }
-  if (wicketKeepers > REQUIRED_WICKET_KEEPERS) {
-    return "too-many-wicket-keepers";
-  }
-
-  const bowlingOptions = xi.filter(isBowlingOption).length;
-  if (bowlingOptions < MIN_BOWLING_OPTIONS) {
-    return "too-few-bowling-options";
-  }
-  return null;
+  return xiCompositionBlock(xi);
 }
 
 /**

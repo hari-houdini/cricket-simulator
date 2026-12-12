@@ -8,6 +8,7 @@ import {
   MAX_OWNERS,
 } from "../../shared/const/lobby.const";
 import { SEED_VERSION } from "../../shared/const/seed.const";
+import { XI_SELECTION_SECONDS } from "../../shared/const/squad.const";
 import { TEAMS } from "../../shared/const/teams.const";
 import {
   auctionSchema,
@@ -104,6 +105,7 @@ import {
   substitutionBlock,
 } from "../../shared/utils/squad-rules";
 import { buildStandings } from "../../shared/utils/standings";
+import { autoFillDraft, EMPTY_XI_DRAFT } from "../../shared/utils/xi-draft";
 import { auctionOrder, currentPlayers } from "./auction-pool";
 import { leagueSchedule, playoffSchedule } from "./league-schedule";
 import {
@@ -166,6 +168,8 @@ type StoredAuction = {
  */
 type StoredSquadChoices = {
   startingXi: StartingXi | null;
+  /** True once the owner locked the XI, or the game filled and locked it at the deadline. */
+  xiLocked: boolean;
   substitutionUsed: boolean;
 };
 
@@ -181,6 +185,7 @@ type StoredLobby = Omit<
   | "skipThreshold"
   | "substitutions"
   | "skippedAfterMatches"
+  | "xiLocked"
 >;
 
 /**
@@ -332,7 +337,9 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
     const lobby = findLobby(code);
     lobby.auctionStatus = stored.auction.status;
     if (stored.auction.status === "complete" && lobby.phase === "auction") {
-      lobby.phase = "league";
+      // The season waits for every owner to lock a starting XI (docs/adr/0012-starting-xi-selection.md).
+      lobby.phase = "xi-selection";
+      lobby.xiDeadlineMs = now() + XI_SELECTION_SECONDS * 1000;
     }
     return stored;
   }
@@ -501,6 +508,50 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
   }
 
   /**
+   * Ends XI selection once every owner has locked, or the deadline has passed. At the deadline the
+   * game fills the places an owner left empty at random, seeded by the lobby code and guest, and
+   * locks that XI. Then the league starts.
+   *
+   * @param code - A normalised lobby code.
+   * @param lobby - The stored lobby.
+   */
+  function settleXiSelection(code: string, lobby: StoredLobby): void {
+    if (lobby.phase !== "xi-selection") {
+      return;
+    }
+    const everyoneLocked = lobby.owners.every(
+      (owner) => choicesFor(code, owner.guestId).xiLocked,
+    );
+    const late = lobby.xiDeadlineMs !== null && now() >= lobby.xiDeadlineMs;
+    if (!everyoneLocked && !late) {
+      return;
+    }
+    for (const owner of lobby.owners) {
+      const choices = choicesFor(code, owner.guestId);
+      if (choices.xiLocked) {
+        continue;
+      }
+      const filled = autoFillDraft(
+        EMPTY_XI_DRAFT,
+        squadOf(code, owner.guestId),
+        createSeededRandom(`${code}:${owner.guestId}`),
+      );
+      if (filled?.draft.captainId && filled.draft.viceCaptainId) {
+        choices.startingXi = startingXiSchema.parse({
+          playerIds: filled.draft.order,
+          captainId: filled.draft.captainId,
+          viceCaptainId: filled.draft.viceCaptainId,
+          ...(filled.draft.impactId
+            ? { impactPlayerId: filled.draft.impactId }
+            : {}),
+        });
+      }
+      choices.xiLocked = true;
+    }
+    lobby.phase = "league";
+  }
+
+  /**
    * Brings the season clock up to the current time, as the server does on every call (ADR 0008).
    * A pause is recorded when a substitution opens, and when it closes the next step is moved on by
    * the pause's length. Then at most one step is played: the one that is due, or the rest of the
@@ -513,6 +564,7 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
     if (!lobby) {
       return;
     }
+    settleXiSelection(code, lobby);
     const sim = simFor(code);
     const at = now();
     const paused = sim.substituting.size > 0;
@@ -566,6 +618,10 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
       skipThreshold: Math.floor(lobby.owners.length / 2) + 1,
       substitutions: sim.substitutions,
       skippedAfterMatches: sim.skippedAfter,
+      xiLocked: lobby.owners
+        .filter((owner) => choicesFor(lobby.code, owner.guestId).xiLocked)
+        .map((owner) => owner.guestId)
+        .sort(),
     });
   }
 
@@ -720,7 +776,11 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
     const key = JSON.stringify([code, guestId]);
     let choices = squadChoices.get(key);
     if (!choices) {
-      choices = { startingXi: null, substitutionUsed: false };
+      choices = {
+        startingXi: null,
+        xiLocked: false,
+        substitutionUsed: false,
+      };
       squadChoices.set(key, choices);
     }
     return choices;
@@ -986,6 +1046,7 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
         name: input.name,
         phase: "auction",
         auctionStatus: "waiting",
+        xiDeadlineMs: null,
         round: 0,
         owners: [owner],
         seedVersion: SEED_VERSION,
@@ -1295,7 +1356,20 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
       if (block !== null) {
         throw new XiBlockedError(block);
       }
-      completed.choices.startingXi = startingXiSchema.parse(selection);
+      if (
+        findLobby(input.code).phase === "xi-selection" &&
+        completed.choices.xiLocked
+      ) {
+        throw new XiLockedError(input.code);
+      }
+      completed.choices.xiLocked = true;
+      completed.choices.startingXi = startingXiSchema.parse({
+        ...selection,
+        ...(input.impactPlayerId
+          ? { impactPlayerId: input.impactPlayerId }
+          : {}),
+      });
+      settleSeason(input.code);
       return squadView(input.guestId, completed);
     },
 

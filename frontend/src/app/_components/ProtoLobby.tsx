@@ -3,6 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useState } from "react";
 import { ZodError } from "zod";
+import { AuctionEnded } from "../../components/AuctionEnded/AuctionEnded";
 import { AwardsPanel } from "../../components/AwardsPanel/AwardsPanel";
 import {
   BailsOffArt,
@@ -15,7 +16,7 @@ import { PlayoffsPanel } from "../../components/PlayoffsPanel/PlayoffsPanel";
 import { SeasonNav } from "../../components/SeasonNav/SeasonNav";
 import { SimView } from "../../components/SimView/SimView";
 import { SquadRulesButton } from "../../components/SquadRules/SquadRulesButton";
-import { LOBBY_PHASE_LABELS, MAX_OWNERS } from "../../shared/const/lobby.const";
+import { STARTING_PURSE_LAKHS } from "../../shared/const/auction.const";
 import type { Lobby } from "../../shared/types/lobby.types";
 import type { Player } from "../../shared/types/player.types";
 import { describeApiError } from "../../shared/utils/describe-api-error";
@@ -48,7 +49,6 @@ type ProtoLobbyProps = {
  * The lobby. It runs the same loading, polling and actions as the
  * production lobby screen, and lays out the journey on the broadcast theme:
  *
- * - a scorebug with the phase, the code and the share link;
  * - the owners as a roster;
  * - the franchise pick as a responsive grid, then the start checklist;
  * - the auction, the starting XI, the season, the playoffs and the awards in
@@ -62,12 +62,14 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   const { api, guestId } = useGuestSession();
   const [state, setState] = useState<ScreenState>({ status: "loading" });
   const [pending, setPending] = useState(false);
-  const [squadSaved, setSquadSaved] = useState(false);
   // The awards wait until the viewer has watched the Final to its end, as in the production lobby.
   const [finalShown, setFinalShown] = useState(false);
   // The rules button is reachable on every lobby screen. It shows the viewer's own squad against the rules.
   const [rulesOpener, setRulesOpener] = useState<HTMLElement | null>(null);
   const [mySquad, setMySquad] = useState<readonly Player[]>([]);
+  const [myPurse, setMyPurse] = useState<number | null>(null);
+  // The auction-ended screen is a gate: the owner opens XI selection from it.
+  const [xiOpened, setXiOpened] = useState(false);
   const closeRules = useCallback(() => setRulesOpener(null), []);
   const auctionStartedNow =
     state.status === "ready" && state.lobby.auctionStatus !== "waiting";
@@ -84,6 +86,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
         const mine = auction.purses.find((purse) => purse.guestId === guestId);
         if (!cancelled && mine) {
           setMySquad(mine.squad);
+          setMyPurse(mine.purseLakhs);
         }
       })
       .catch(() => undefined);
@@ -91,6 +94,29 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
       cancelled = true;
     };
   }, [api, code, guestId, auctionStartedNow]);
+
+  const endedDue =
+    state.status === "ready" && state.lobby.phase === "xi-selection";
+  // When the auction has just ended, read the final squad and purse for the auction-ended screen.
+  useEffect(() => {
+    if (!endedDue || !guestId) {
+      return;
+    }
+    let cancelled = false;
+    api
+      .getAuction(code)
+      .then((auction) => {
+        const mine = auction.purses.find((purse) => purse.guestId === guestId);
+        if (!cancelled && mine) {
+          setMySquad(mine.squad);
+          setMyPurse(mine.purseLakhs);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [api, code, guestId, endedDue]);
 
   useEffect(() => {
     if (!guestId) {
@@ -126,6 +152,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
     state.status === "ready" &&
     (state.lobby.auctionStatus === "waiting" ||
       state.lobby.auctionStatus === "running" ||
+      state.lobby.phase === "xi-selection" ||
       state.lobby.phase === "league" ||
       state.lobby.phase === "playoffs");
 
@@ -223,8 +250,12 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
   const auctionRunning = lobby.auctionStatus === "running";
   const seasonOpen =
     lobby.auctionStatus === "complete" && lobby.phase !== "complete";
-  const pickingXi = seasonOpen && isOwner && lobby.round === 0 && !squadSaved;
-  const shareUrl = `${window.location.origin}/lobby/${lobby.code}`;
+  const selectingXis = lobby.phase === "xi-selection";
+  const pickingXi = selectingXis && isOwner;
+  const showEnded =
+    pickingXi && !xiOpened && !(guestId && lobby.xiLocked.includes(guestId));
+  const seasonRunning = seasonOpen && !selectingXis;
+  const waitingOn = lobby.owners.length - lobby.xiLocked.length;
 
   const rulesButton = (
     <>
@@ -275,47 +306,37 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
     );
   }
 
+  if (showEnded) {
+    return (
+      <AuctionEnded
+        lobbyName={lobby.name}
+        code={lobby.code}
+        squadSize={mySquad.length}
+        spentLakhs={STARTING_PURSE_LAKHS - (myPurse ?? STARTING_PURSE_LAKHS)}
+        purseLakhs={myPurse ?? STARTING_PURSE_LAKHS}
+        owners={lobby.owners.length}
+        onProceed={() => setXiOpened(true)}
+      />
+    );
+  }
+
   return (
     <div {...stylex.props(styles.stack)}>
       {rulesButton}
       {auctionRunning ? null : (
         <header {...stylex.props(styles.section)}>
           <h1 {...stylex.props(styles.sectionTitle)}>{lobby.name}</h1>
-          <dl {...stylex.props(styles.scorebug)}>
-            <div {...stylex.props(styles.scoreItem)}>
-              <dt {...stylex.props(styles.scoreLabel)}>Phase</dt>
-              <dd {...stylex.props(styles.scoreValue)}>
-                {LOBBY_PHASE_LABELS[lobby.phase]}
-              </dd>
-            </div>
-            <div {...stylex.props(styles.scoreItem)}>
-              <dt {...stylex.props(styles.scoreLabel)}>Code</dt>
-              <dd {...stylex.props(styles.scoreValue)}>{lobby.code}</dd>
-            </div>
-            <div {...stylex.props(styles.scoreItem)}>
-              <dt {...stylex.props(styles.scoreLabel)}>Owners</dt>
-              <dd {...stylex.props(styles.scoreValue)}>
-                {lobby.owners.length} of {MAX_OWNERS}
-              </dd>
-            </div>
-            <div {...stylex.props(styles.scoreItem)}>
-              <dt {...stylex.props(styles.scoreLabel)}>Share</dt>
-              <dd>
-                <a href={shareUrl} {...stylex.props(styles.shareLink)}>
-                  Lobby link
-                </a>
-              </dd>
-            </div>
-          </dl>
         </header>
       )}
 
-      <ProtoAuctionPanel
-        lobby={lobby}
-        showHeading={auctionRunning}
-        onSquad={setMySquad}
-        onOpenRules={setRulesOpener}
-      />
+      {lobby.phase === "auction" ? (
+        <ProtoAuctionPanel
+          lobby={lobby}
+          showHeading={auctionRunning}
+          onSquad={setMySquad}
+          onOpenRules={setRulesOpener}
+        />
+      ) : null}
 
       {pickingXi ? (
         <section
@@ -327,18 +348,27 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
           </h2>
           <ProtoSquadPanel
             code={lobby.code}
+            deadlineMs={lobby.xiDeadlineMs}
+            waitingOn={waitingOn}
             onSaved={() => {
-              setSquadSaved(true);
               notify({
                 tone: "success",
-                message: "Squad saved. The season is starting.",
+                message:
+                  "XI locked. The season starts when everyone has locked.",
               });
             }}
           />
         </section>
       ) : null}
 
-      {seasonOpen && !pickingXi ? (
+      {selectingXis && !isOwner ? (
+        <output {...stylex.props(styles.sectionTitle)}>
+          The owners are picking their starting XIs. The season starts when
+          everyone has locked.
+        </output>
+      ) : null}
+
+      {seasonRunning ? (
         <SimView
           code={lobby.code}
           lobby={lobby}

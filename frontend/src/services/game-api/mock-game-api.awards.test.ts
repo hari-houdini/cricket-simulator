@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LAST_ROUND } from "../../shared/const/lobby.const";
-import { XI_SIZE } from "../../shared/const/squad.const";
-import type { Player } from "../../shared/types/player.types";
 import { advanceMatches, ROUND_MATCHES } from "./advance-steps.mock";
+import { legalXiSelection } from "./legal-xi.mock";
 import { createMockGameApi } from "./mock-game-api";
 import { playSoloAuction } from "./solo-auction.mock";
 
@@ -16,7 +15,7 @@ const asha = { guestId: "asha", displayName: "Asha" };
  * @returns The value, typed without `undefined`.
  * @throws {Error} When the value is missing.
  */
-function must<T>(value: T | undefined | null, message: string): T {
+function _must<T>(value: T | undefined | null, message: string): T {
   if (value === undefined || value === null) {
     throw new Error(message);
   }
@@ -68,30 +67,11 @@ async function saveLegalXi(game: Game) {
     code: game.code,
     guestId: asha.guestId,
   });
-  const keeper = must(
-    squad.players.find((player: Player) => player.role === "wicket-keeper"),
-    "No wicket-keeper.",
-  );
-  const bowlers = squad.players.filter(
-    (player: Player) =>
-      player.role === "bowler" ||
-      (player.role === "all-rounder" && player.bowling >= 50),
-  );
-  const chosen = [keeper, ...bowlers.slice(0, 4)];
-  for (const player of squad.players) {
-    if (chosen.length === XI_SIZE) {
-      break;
-    }
-    if (!chosen.includes(player) && player.role !== "wicket-keeper") {
-      chosen.push(player);
-    }
-  }
+  const selection = legalXiSelection(squad.players);
   await game.api.setStartingXi({
     code: game.code,
     guestId: asha.guestId,
-    playerIds: chosen.map((player) => player.id),
-    captainId: must(bowlers[0], "No bowler for captain.").id,
-    viceCaptainId: must(bowlers[1], "No bowler for vice-captain.").id,
+    ...selection,
   });
 }
 

@@ -18,7 +18,7 @@ pub struct LobbyDto {
     pub code: String,
     /// The name the creator gave it.
     pub name: String,
-    /// `auction`, `league`, `playoffs` or `complete`.
+    /// `auction`, `xi-selection`, `league`, `playoffs` or `complete`.
     pub phase: String,
     /// `waiting`, `running` or `complete`.
     pub auction_status: String,
@@ -40,6 +40,10 @@ pub struct LobbyDto {
     pub substitutions: Vec<SubstitutionDto>,
     /// How many matches had been played when the league was skipped, or `null` if it was not.
     pub skipped_after_matches: Option<u32>,
+    /// When XI selection ends, in milliseconds since the epoch, or `null` before the auction ends.
+    pub xi_deadline_ms: Option<u64>,
+    /// The owners who have locked their XI, by guest ID.
+    pub xi_locked: Vec<String>,
 }
 
 /// A substitution, as `substitutionRecordSchema` describes it.
@@ -200,6 +204,9 @@ pub struct StartingXiDto {
     pub captain_id: String,
     /// The vice-captain.
     pub vice_captain_id: String,
+    /// The impact player, when one is named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub impact_player_id: Option<String>,
 }
 
 /// The league, as `leagueSchema` describes it.
@@ -642,6 +649,9 @@ pub struct SetXiBody {
     pub captain_id: String,
     /// The vice-captain.
     pub vice_captain_id: String,
+    /// The impact player, when one is named.
+    #[serde(default)]
+    pub impact_player_id: Option<String>,
 }
 
 /// Body of `POST /api/lobbies/{code}/squad/substitution`.

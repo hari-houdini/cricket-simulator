@@ -1,6 +1,10 @@
 import { ZodError } from "zod";
 
-import { MIN_BOWLING_OPTIONS } from "../const/squad.const";
+import {
+  XI_MAX_OVERSEAS,
+  XI_MIN_UNCAPPED,
+  XI_ROLE_MINIMUMS,
+} from "../const/squad.const";
 import type {
   AdvanceBlock,
   BidBlock,
@@ -58,10 +62,12 @@ const XI_BLOCK_MESSAGES = {
   "vice-captain-not-in-xi": "Choose a vice-captain from your starting XI.",
   "same-captain-and-vice-captain":
     "The captain and vice-captain must be different players.",
-  "no-wicket-keeper": "Your starting XI needs one wicket-keeper.",
-  "too-many-wicket-keepers":
-    "Your starting XI can have only one wicket-keeper.",
-  "too-few-bowling-options": `Your starting XI needs at least ${MIN_BOWLING_OPTIONS} bowling options: bowlers and bowling all-rounders.`,
+  "too-few-batters": `Your starting XI needs at least ${XI_ROLE_MINIMUMS.batter} batters.`,
+  "no-wicket-keeper": `Your starting XI needs at least ${XI_ROLE_MINIMUMS["wicket-keeper"]} wicket-keeper.`,
+  "too-few-all-rounders": `Your starting XI needs at least ${XI_ROLE_MINIMUMS["all-rounder"]} all-rounders.`,
+  "too-few-bowlers": `Your starting XI needs at least ${XI_ROLE_MINIMUMS.bowler} bowlers.`,
+  "too-many-overseas": `Your starting XI can have at most ${XI_MAX_OVERSEAS} overseas players.`,
+  "too-few-uncapped": `Your starting XI needs at least ${XI_MIN_UNCAPPED} uncapped Indian players.`,
 } as const satisfies Record<XiBlock, string>;
 
 /** What to tell the guest for each reason a substitution is refused, other than an XI rule. */
