@@ -18,7 +18,7 @@ pub struct LobbyDto {
     pub code: String,
     /// The name the creator gave it.
     pub name: String,
-    /// `auction`, `auction-ended`, `xi-selection`, `xis-locked`, `league`, `playoffs` or `complete`.
+    /// `auction`, `auction-ended`, `xi-selection`, `xis-locked`, `league`, `league-ended`, `playoffs` or `complete`.
     pub phase: String,
     /// `waiting`, `running` or `complete`.
     pub auction_status: String,

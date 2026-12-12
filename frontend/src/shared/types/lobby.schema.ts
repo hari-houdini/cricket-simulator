@@ -11,7 +11,7 @@ import { seedVersionSchema } from "./seed.schema";
 /**
  * The phases a lobby moves through, in order: the live auction, the auction-ended screen (the
  * admin opens XI selection), XI selection (every owner picks and locks a starting XI), the
- * XIs-locked screen (the admin starts the season), the league, the playoffs, then complete. Matches `phase` in `docs/game-design.md` section 10.
+ * XIs-locked screen (the admin starts the season), the league, the league-ended screen (the admin starts the playoffs), the playoffs, then complete. Matches `phase` in `docs/game-design.md` section 10.
  */
 export const lobbyPhaseSchema = zodEnum([
   "auction",
@@ -19,6 +19,7 @@ export const lobbyPhaseSchema = zodEnum([
   "xi-selection",
   "xis-locked",
   "league",
+  "league-ended",
   "playoffs",
   "complete",
 ]);

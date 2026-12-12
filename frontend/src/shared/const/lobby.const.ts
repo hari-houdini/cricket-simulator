@@ -28,6 +28,7 @@ export const LOBBY_PHASE_LABELS = {
   "xi-selection": "Picking XIs",
   "xis-locked": "XIs locked",
   league: "League",
+  "league-ended": "League over",
   playoffs: "Playoffs",
   complete: "Complete",
 } as const satisfies Record<LobbyPhase, string>;

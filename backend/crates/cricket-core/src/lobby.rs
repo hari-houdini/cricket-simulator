@@ -54,6 +54,10 @@ pub enum Phase {
     XisLocked,
     /// The league is being played round by round.
     League,
+    /// The last league match is played and the playoff bracket is set. Every guest waits here until
+    /// the admin starts the playoffs.
+    #[serde(rename = "league-ended")]
+    LeagueEnded,
     /// The playoff bracket is being played.
     Playoffs,
     /// The Final is played and the season is over.
@@ -368,7 +372,9 @@ impl Lobby {
             | Phase::AuctionEnded
             | Phase::XiSelection
             | Phase::XisLocked => 0,
-            Phase::League => self.league.last().map_or(0, |played| played.round),
+            Phase::League | Phase::LeagueEnded => {
+                self.league.last().map_or(0, |played| played.round)
+            }
             Phase::Playoffs => {
                 LEAGUE_ROUNDS
                     + self
@@ -917,7 +923,8 @@ impl Lobby {
         Ok(played)
     }
 
-    /// Plays the next league match in the schedule. The last one builds the playoff bracket.
+    /// Plays the next league match in the schedule. The last one builds the playoff bracket and
+    /// holds the lobby on the league-ended screen until the admin starts the playoffs.
     ///
     /// @param config - The ball model parameters.
     /// @returns The match played.
@@ -955,7 +962,7 @@ impl Lobby {
         if self.league.len() == self.schedule.len() {
             let table = self.table();
             self.bracket = Some(PlayoffBracket::new(&table).map_err(LobbyError::Playoff)?);
-            self.phase = Phase::Playoffs;
+            self.phase = Phase::LeagueEnded;
         }
         Ok(outcome)
     }
@@ -1216,7 +1223,8 @@ impl Lobby {
     }
 
     /// Moves the lobby past a waiting screen. After the auction it opens XI selection and starts
-    /// its clock. After XI selection it starts the season. Only the admin can do either.
+    /// its clock. After XI selection it starts the season. After the league it starts the playoffs.
+    /// Only the admin can do any of them.
     ///
     /// @param guest_id - The guest asking.
     /// @param at_ms - The current time, which starts the XI selection clock.
@@ -1234,6 +1242,12 @@ impl Lobby {
             }
             Phase::XisLocked => {
                 self.phase = Phase::League;
+                Ok(())
+            }
+            Phase::LeagueEnded => {
+                self.phase = Phase::Playoffs;
+                // The first playoff match waits one interval after the admin starts them.
+                self.next_match_at_ms = None;
                 Ok(())
             }
             phase => Err(LobbyError::WrongPhase { phase }),
@@ -1637,8 +1651,16 @@ mod tests {
             assert_eq!(lobby.round(), round);
         }
         assert_eq!(lobby.league().len(), 70);
-        assert_eq!(lobby.phase(), Phase::Playoffs);
+        assert_eq!(lobby.phase(), Phase::LeagueEnded);
         assert_eq!(lobby.round(), 14);
+        assert!(
+            matches!(lobby.advance(&config), Err(LobbyError::WrongPhase { .. })),
+            "no playoff match is played until the admin starts the playoffs"
+        );
+        lobby
+            .proceed("guest-a", 0)
+            .expect("the admin starts the playoffs");
+        assert_eq!(lobby.phase(), Phase::Playoffs);
 
         for _ in 0..4 {
             lobby.advance(&config).expect("playoff match plays");
@@ -2015,6 +2037,7 @@ mod tests {
         while lobby.phase() == Phase::League {
             lobby.advance(&config).expect("league match plays");
         }
+        lobby.proceed("guest-a", 0).expect("the playoffs start");
         lobby.advance(&config).expect("qualifier 1 plays");
 
         // A swap made after qualifier 1 must not change qualifier 1 when it is replayed.
@@ -2104,7 +2127,7 @@ mod tests {
             .advance(&ModifierConfig::default())
             .expect("the league is skipped");
         assert_eq!(lobby.skipped_after(), Some(1));
-        assert_eq!(lobby.phase(), Phase::Playoffs);
+        assert_eq!(lobby.phase(), Phase::LeagueEnded);
         assert_eq!(lobby.league().len(), 70);
     }
 
@@ -2134,7 +2157,7 @@ mod tests {
             assert_eq!(played[0].home_id, fixture.home_franchise_id);
             assert_eq!(played[0].away_id, fixture.away_franchise_id);
         }
-        assert_eq!(lobby.phase(), Phase::Playoffs);
+        assert_eq!(lobby.phase(), Phase::LeagueEnded);
     }
 
     /// A lobby with one owner in the league, before any match has been played.
@@ -2271,7 +2294,7 @@ mod tests {
         lobby
             .advance_clock(1, &config)
             .expect("the rest of the league plays");
-        assert_eq!(lobby.phase(), Phase::Playoffs);
+        assert_eq!(lobby.phase(), Phase::LeagueEnded);
         assert_eq!(lobby.skipped_after(), Some(1));
     }
 

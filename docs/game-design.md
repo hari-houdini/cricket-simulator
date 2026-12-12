@@ -148,7 +148,7 @@ The randomiser is seeded from lobby and match, so the outcome is the same for ev
 ```
 Player    { id, name, franchise_id, role, category, overseas, retired, batting, bowling, fielding, base_price, trouble_rating }
 Squad     { 15 x Player, starting_xi (11 ids, batting order), impact_player_id, xi_locked, captain_id, vice_captain_id, purse_remaining, substitution_used }
-Lobby     { id, code, owners: [{ guest_id, franchise, squad }], phase: 'auction' | 'auction-ended' | 'xi-selection' | 'xis-locked' | 'league' | 'playoffs' | 'complete', round: 1-18 }
+Lobby     { id, code, owners: [{ guest_id, franchise, squad }], phase: 'auction' | 'auction-ended' | 'xi-selection' | 'xis-locked' | 'league' | 'league-ended' | 'playoffs' | 'complete', round: 1-18 }
 Match     { lobby_id, round, home, away, result, key_moments, man_of_the_match, fair_play_ratings }
 ```
 

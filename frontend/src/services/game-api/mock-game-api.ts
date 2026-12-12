@@ -938,7 +938,7 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
     emit({ type: "match_complete", code, matchId, result: score });
     lobby.round = round;
     if (leagueFinished(code)) {
-      lobby.phase = "playoffs";
+      lobby.phase = "league-ended";
     }
   }
 
@@ -1178,6 +1178,11 @@ export function createMockGameApi(options: MockGameApiOptions = {}): GameApi {
       } else if (lobby.phase === "xis-locked") {
         lobby.phase = "league";
         // Starts the season clock, so the first match is one interval away.
+        settleSeason(input.code);
+      } else if (lobby.phase === "league-ended") {
+        lobby.phase = "playoffs";
+        // The first playoff match waits one interval after the admin starts the playoffs.
+        simFor(input.code).nextMatchAtMs = null;
         settleSeason(input.code);
       } else {
         throw new WrongPhaseError();

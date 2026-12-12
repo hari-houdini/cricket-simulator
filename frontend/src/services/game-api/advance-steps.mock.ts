@@ -47,7 +47,11 @@ export async function advanceMatches(
     await api.proceed({ code, guestId: admin });
   }
   for (let step = 0; step < steps; step += 1) {
+    if (admin && lobby.phase === "league-ended") {
+      // The league is over: the admin starts the playoffs, as the lobby waits for them to.
+      lobby = await api.proceed({ code, guestId: admin });
+    }
     advanceClock(MATCH_INTERVAL_MS);
-    await api.getLobby(code);
+    lobby = await api.getLobby(code);
   }
 }

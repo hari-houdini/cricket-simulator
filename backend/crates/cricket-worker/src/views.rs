@@ -32,6 +32,7 @@ pub fn lobby(lobby: &Lobby) -> LobbyDto {
         Phase::XiSelection => "xi-selection",
         Phase::XisLocked => "xis-locked",
         Phase::League => "league",
+        Phase::LeagueEnded => "league-ended",
         Phase::Playoffs => "playoffs",
         Phase::Complete => "complete",
     };
@@ -260,7 +261,10 @@ pub fn league(lobby: &Lobby) -> Result<LeagueDto, ApiError> {
         round: lobby.round(),
         fixtures,
         standings: lobby.table().iter().map(standing).collect(),
-        league_complete: matches!(lobby.phase(), Phase::Playoffs | Phase::Complete),
+        league_complete: matches!(
+            lobby.phase(),
+            Phase::LeagueEnded | Phase::Playoffs | Phase::Complete
+        ),
     })
 }
 

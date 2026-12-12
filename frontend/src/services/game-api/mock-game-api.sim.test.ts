@@ -261,7 +261,7 @@ describe("mock sim control", () => {
     expect(league.leagueComplete).toBe(true);
     expect(league.fixtures.filter((f) => f.result).length).toBe(LEAGUE_MATCHES);
     const lobby = await api.getLobby(code);
-    expect(lobby.phase).toBe("playoffs");
+    expect(lobby.phase).toBe("league-ended");
     expect(lobby.skippedAfterMatches).toBe(2);
   });
 

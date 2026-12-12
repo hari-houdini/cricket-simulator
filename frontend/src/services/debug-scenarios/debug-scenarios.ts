@@ -128,6 +128,18 @@ export const DEBUG_SCENARIOS: readonly DebugScenario[] = array(
     description: "The season is under way, with 20 league matches played.",
   },
   {
+    id: "league-ended",
+    title: "League over: you are the admin",
+    description:
+      "All 70 matches are played and the top four are through. You are the admin, so you start the playoffs.",
+  },
+  {
+    id: "league-ended-waiting",
+    title: "League over: waiting for the admin",
+    description:
+      "The same screen as another owner sees it: you wait for the admin to start the playoffs.",
+  },
+  {
     id: "playoffs",
     title: "Playoffs under way",
     description: "The league is over and the first playoff match is played.",
@@ -660,6 +672,14 @@ export async function runDebugScenario(
     case "league":
       code = await toSeasonStart(context, "everyone");
       await playMatches(context, code, 20);
+      break;
+    case "league-ended":
+      code = await toSeasonStart(context, "everyone");
+      await playMatches(context, code, LEAGUE_MATCHES);
+      break;
+    case "league-ended-waiting":
+      code = await toSeasonStart(context, "everyone", { adminIsYou: false });
+      await playMatches(context, code, LEAGUE_MATCHES);
       break;
     case "playoffs":
       code = await toSeasonStart(context, "everyone");

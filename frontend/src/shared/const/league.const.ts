@@ -30,3 +30,9 @@ export const POINTS_PER_LOSS = 0;
 
 /** Overs in each innings. Every league match is 20 overs, so net run rate divides by 20 per match. */
 export const OVERS_PER_INNINGS = 20;
+
+/**
+ * How many franchises the league sends to the playoffs: the top four of the table
+ * (`docs/game-design.md` section 6).
+ */
+export const PLAYOFF_PLACES = 4;

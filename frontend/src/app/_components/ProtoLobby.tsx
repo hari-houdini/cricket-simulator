@@ -10,6 +10,7 @@ import {
   ErrorScreen,
 } from "../../components/ErrorScreen/ErrorScreen";
 import { useGuestSession } from "../../components/GuestSessionProvider/GuestSessionProvider";
+import { LeagueEnded } from "../../components/LeagueEnded/LeagueEnded";
 import { LobbyRoom } from "../../components/LobbyRoom/LobbyRoom";
 import { notify } from "../../components/Notifier/Notifier";
 import { PlayoffsPanel } from "../../components/PlayoffsPanel/PlayoffsPanel";
@@ -18,6 +19,7 @@ import { SimView } from "../../components/SimView/SimView";
 import { SquadRulesButton } from "../../components/SquadRules/SquadRulesButton";
 import { XisLocked } from "../../components/XisLocked/XisLocked";
 import { STARTING_PURSE_LAKHS } from "../../shared/const/auction.const";
+import type { Standing } from "../../shared/types/league.types";
 import type { Lobby } from "../../shared/types/lobby.types";
 import type { Player } from "../../shared/types/player.types";
 import { describeApiError } from "../../shared/utils/describe-api-error";
@@ -148,6 +150,30 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
     };
   }, [api, code, guestId]);
 
+  // The final table, read once the league ends. It does not change after that, so it is read once.
+  const leagueEnded =
+    state.status === "ready" && state.lobby.phase === "league-ended";
+  const [finalStandings, setFinalStandings] = useState<
+    readonly Standing[] | null
+  >(null);
+  useEffect(() => {
+    if (!leagueEnded) {
+      return;
+    }
+    let cancelled = false;
+    api
+      .getLeague(code)
+      .then((league) => {
+        if (!cancelled) {
+          setFinalStandings(league.standings);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [api, code, leagueEnded]);
+
   const live =
     state.status === "ready" &&
     (state.lobby.auctionStatus === "waiting" ||
@@ -156,6 +182,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
       state.lobby.phase === "xi-selection" ||
       state.lobby.phase === "xis-locked" ||
       state.lobby.phase === "league" ||
+      state.lobby.phase === "league-ended" ||
       state.lobby.phase === "playoffs");
 
   // Re-read the lobby while it waits, and while the auction and the season run, so every guest sees the change.
@@ -338,6 +365,22 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
         adminName={adminName}
         pending={pending}
         onProceed={() => proceed("Couldn’t start the season")}
+      />
+    );
+  }
+
+  if (lobby.phase === "league-ended") {
+    return (
+      <LeagueEnded
+        lobbyName={lobby.name}
+        code={lobby.code}
+        standings={finalStandings}
+        owners={lobby.owners}
+        viewerId={guestId}
+        isAdmin={isAdmin}
+        adminName={adminName}
+        pending={pending}
+        onProceed={() => proceed("Couldn’t start the playoffs")}
       />
     );
   }

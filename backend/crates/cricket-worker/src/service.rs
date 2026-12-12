@@ -701,6 +701,11 @@ mod tests {
             if lobby.phase() == Phase::Complete {
                 return at;
             }
+            if lobby.phase() == Phase::LeagueEnded {
+                // The lobby waits here until the admin starts the playoffs.
+                let admin = lobby.admin_guest_id().expect("an admin").to_string();
+                run(lobby, Operation::Proceed { guest_id: admin }, at).expect("playoffs start");
+            }
             at += MATCH_INTERVAL_MS;
             run(lobby, Operation::GetLobby, at).expect("the clock reads");
         }

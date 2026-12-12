@@ -126,14 +126,28 @@ describe("mock playoffs", () => {
     expect(bracket.matches.every((match) => match.result === null)).toBe(true);
   });
 
-  it("moves the lobby to the playoffs once the league is over", async () => {
+  it("holds the lobby on the league-ended screen once the league is over", async () => {
     const game = await setUpSoloLobby();
     await completeSoloAuction(game);
     await saveLegalXi(game);
 
     await playLeague(game);
 
-    expect((await game.api.getLobby(game.code)).phase).toBe("playoffs");
+    expect((await game.api.getLobby(game.code)).phase).toBe("league-ended");
+  });
+
+  it("starts the playoffs when the admin proceeds from the league-ended screen", async () => {
+    const game = await setUpSoloLobby();
+    await completeSoloAuction(game);
+    await saveLegalXi(game);
+    await playLeague(game);
+
+    const lobby = await game.api.proceed({
+      code: game.code,
+      guestId: asha.guestId,
+    });
+
+    expect(lobby.phase).toBe("playoffs");
   });
 
   it("seeds Qualifier 1 and the Eliminator from the top four of the table", async () => {
