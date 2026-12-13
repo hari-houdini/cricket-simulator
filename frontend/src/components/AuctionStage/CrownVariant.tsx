@@ -1,12 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { useId } from "react";
-import { base } from "../../shared/const/stage-base.styles";
 import { lotView } from "../../shared/utils/auction-stage";
 import { formatLakhs } from "../../shared/utils/format-money";
 import type { StageViewProps } from "./auction-stage.types";
 import { DialBid } from "./DialBid";
 import { LotDial } from "./LotDial";
 import { DoneCard, LotIdentity } from "./LotParts";
+import { lotGlass } from "./lot-glass.styles";
 import { OwnerList } from "./OwnerList";
 import { StageTitle, ToolButton } from "./StageChrome";
 import { StatusCounts } from "./StatusCounts";
@@ -36,7 +36,7 @@ export function CrownVariant(props: StageViewProps) {
       <section
         aria-labelledby={`${id}-lot`}
         {...stylex.props(
-          base.glass,
+          lotGlass.panel,
           crownStyles.lot,
           common.enter,
           common.delay(100),

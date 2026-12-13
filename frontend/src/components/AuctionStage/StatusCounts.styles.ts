@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import { stage } from "../../shared/const/auction-stage.stylex";
 import { media } from "../../shared/const/stage-media.stylex";
+import { crossbeam } from "../../shared/const/tokens.stylex";
 
 const rise = stylex.keyframes({
   from: { opacity: 0, transform: "translateY(14px)" },
@@ -57,20 +58,25 @@ export const styles = stylex.create({
     minHeight: "5.25rem",
     paddingBlock: "14px",
     paddingInline: "16px",
-    borderStyle: "none",
+    boxSizing: "border-box",
     textAlign: "start",
+    borderColor: {
+      default: crossbeam.colorHairline,
+      [media.hover]: { ":hover": "rgba(255, 255, 255, 0.18)" },
+    },
+    borderRadius: crossbeam.radiusControl,
+    borderStyle: "solid",
+    borderWidth: "1px",
+    backgroundColor: crossbeam.colorTurf,
     boxShadow: {
-      default: stage.raisedSm,
-      ":active": stage.inset,
+      default: crossbeam.shadowTile,
+      ":active": crossbeam.shadowTileInset,
     },
-    backgroundColor: {
-      default: stage.surface,
-      [media.hover]: { ":hover": stage.surfaceUp },
-    },
+    color: crossbeam.colorChalk,
   },
   tileOpen: {
-    boxShadow: stage.inset,
-    backgroundColor: stage.ground,
+    backgroundColor: crossbeam.colorRockerWell,
+    boxShadow: crossbeam.shadowTileInset,
   },
   count: {
     fontFamily: "var(--font-red-hat-display), system-ui, sans-serif",

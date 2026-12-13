@@ -46,7 +46,6 @@ export const crownStyles = stylex.create({
     justifyItems: { default: "center", [media.wide]: "stretch" },
     gap: "clamp(16px, 4vw, 40px)",
     padding: "clamp(16px, 3.4vw, 32px)",
-    backgroundImage: `${stage.glassFill}, radial-gradient(70% 120% at 0% 50%, rgba(var(--team-rgb), 0.24), transparent 65%)`,
   },
   facts: { display: "grid", gap: "18px", minWidth: 0, width: "100%" },
   baseRow: {

@@ -87,7 +87,6 @@ export function StatusCounts({
             card,
             index,
             stylex.props(
-              base.raisedSm,
               base.press,
               base.ring,
               styles.tile,

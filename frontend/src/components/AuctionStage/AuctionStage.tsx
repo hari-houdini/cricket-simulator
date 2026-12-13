@@ -3,17 +3,23 @@
 import * as stylex from "@stylexjs/stylex";
 import { type CSSProperties, useCallback, useState } from "react";
 
+import { STAGE_DEFAULT_ACCENT } from "../../shared/const/team-accent.const";
 import { visuallyHidden } from "../../shared/const/visually-hidden.styles";
 import type { Auction } from "../../shared/types/auction.types";
 import type { Owner } from "../../shared/types/lobby.types";
 import { ownerFranchiseId } from "../../shared/utils/auction-room";
 import { teamStyle } from "../../shared/utils/team-style";
-import { Ambient } from "./Ambient";
 import { styles } from "./AuctionStage.styles";
 import type { StageTarget, Upcoming } from "./auction-stage.types";
 import { CrownVariant } from "./CrownVariant";
 import { StageDrawer } from "./StageDrawer";
 import { StageDrawerContent, stageDrawerTitle } from "./StageDrawerContent";
+
+/** The custom properties for the no-bid accent: the same pair `teamStyle` sets for a franchise. */
+const STAGE_STYLE = {
+  "--team": STAGE_DEFAULT_ACCENT.hex,
+  "--team-rgb": STAGE_DEFAULT_ACCENT.rgb,
+} as CSSProperties;
 
 /** The font variables the page shell defines, which a portalled drawer has to be handed. */
 const FONT_VARIABLES = [
@@ -93,11 +99,10 @@ export function AuctionStage({
     [onNeedUpcoming],
   );
 
-  // The page wears the colour of whoever leads the lot, or of the viewer's own team before a bid.
-  const accentFranchiseId = ownerFranchiseId(
-    owners,
-    auction.lot?.highBid?.guestId ?? guestId,
-  );
+  // The page wears the colour of whoever leads the lot. Before a bid it wears the app's lime.
+  const leaderId = auction.lot?.highBid?.guestId ?? null;
+  const accentFranchiseId =
+    leaderId === null ? null : ownerFranchiseId(owners, leaderId);
   const rootProps = stylex.props(styles.root);
   const view = {
     lobbyName,
@@ -117,9 +122,11 @@ export function AuctionStage({
   return (
     <div
       {...rootProps}
-      style={{ ...rootProps.style, ...teamStyle(accentFranchiseId) }}
+      style={{
+        ...rootProps.style,
+        ...(leaderId === null ? STAGE_STYLE : teamStyle(accentFranchiseId)),
+      }}
     >
-      <Ambient />
       <output aria-live="polite" {...stylex.props(visuallyHidden.hidden)}>
         {announcement}
       </output>

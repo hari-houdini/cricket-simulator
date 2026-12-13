@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import { stage } from "../../shared/const/auction-stage.stylex";
 import { media } from "../../shared/const/stage-media.stylex";
+import { crossbeam } from "../../shared/const/tokens.stylex";
 
 const beat = stylex.keyframes({
   "0%": { transform: "scale(0.8)", opacity: 0.8 },
@@ -59,27 +60,33 @@ export const styles = stylex.create({
     animationTimingFunction: "ease-out",
   },
   dotOff: { backgroundColor: stage.inkMuted },
+  /** The bid log wears the lobby's primary button: lime, with dark ink. */
   tool: {
     display: "inline-flex",
     alignItems: "center",
     gap: "8px",
-    minHeight: "44px",
-    paddingInline: "16px",
-    borderStyle: "none",
-    borderRadius: "999px",
-    backgroundColor: stage.surface,
-    boxShadow: { default: stage.raisedSm, ":active": stage.inset },
-    color: stage.ink,
-    fontWeight: 700,
+    minHeight: "48px",
+    paddingInline: "1.25rem",
+    borderColor: "transparent",
+    borderRadius: crossbeam.radiusControl,
+    borderStyle: "solid",
+    borderWidth: "1px",
+    backgroundImage: crossbeam.gradientSubmit,
+    boxShadow: {
+      default: crossbeam.shadowSubmit,
+      ":active": crossbeam.shadowSubmitPressed,
+    },
+    color: crossbeam.colorLimeInk,
+    fontWeight: 800,
     whiteSpace: "nowrap",
   },
   toolWide: { justifyContent: "center", width: "100%" },
-  toolOpen: { boxShadow: stage.inset, backgroundColor: stage.ground },
+  toolOpen: { boxShadow: crossbeam.shadowSubmitPressed },
   toolBadge: {
     minWidth: "1.5rem",
     paddingInline: "6px",
     borderRadius: "999px",
-    backgroundColor: "rgba(var(--team-rgb), 0.22)",
+    backgroundColor: "rgba(20, 24, 0, 0.16)",
     fontSize: "0.75rem",
     fontVariantNumeric: "tabular-nums",
     lineHeight: "1.5rem",

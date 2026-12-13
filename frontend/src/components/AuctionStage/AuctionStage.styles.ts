@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { stage } from "../../shared/const/auction-stage.stylex";
+import { crossbeam } from "../../shared/const/tokens.stylex";
 
 export const styles = stylex.create({
   /** The page ground. It is not clipped, so the dock can stick to the viewport inside it. */
@@ -12,9 +13,15 @@ export const styles = stylex.create({
     maxWidth: "1024px",
     marginInline: "auto",
     padding: "clamp(14px, 3.2vw, 32px)",
-    borderRadius: stage.radiusLg,
-    backgroundColor: stage.ground,
-    boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.05)",
+    borderColor: crossbeam.colorCardEdge,
+    borderRadius: crossbeam.radiusCard,
+    borderStyle: "solid",
+    borderWidth: "1px",
+    /* The lobby room's own panel glass, so the two stages read as one product. */
+    backgroundImage: crossbeam.gradientCard,
+    boxShadow: crossbeam.shadowCard,
+    backdropFilter: crossbeam.filterGlass,
+    WebkitBackdropFilter: crossbeam.filterGlass,
     color: stage.ink,
     fontFamily: "var(--font-red-hat-text), system-ui, sans-serif",
     fontSize: "1rem",

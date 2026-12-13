@@ -25,3 +25,13 @@ export const TEAM_ACCENTS = {
 
 /** The accent for an id that is not in the seed. It is a neutral grey that tints nothing. */
 export const NEUTRAL_ACCENT: TeamAccent = { hex: "#4a515d", rgb: "74,81,93" };
+
+/**
+ * The accent the auction stage wears before anyone has bid: the lime of the primary button, so
+ * the dial and the bid button read as the app's own until a franchise takes the lot. 10:1 or
+ * better against the dark ink that sits on it.
+ */
+export const STAGE_DEFAULT_ACCENT: TeamAccent = {
+  hex: "#d4e20d",
+  rgb: "212,226,13",
+};
