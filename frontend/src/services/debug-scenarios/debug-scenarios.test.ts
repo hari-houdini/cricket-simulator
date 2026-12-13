@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { SQUAD_SIZE } from "../../shared/const/auction.const";
 import { BASE_PRICE_LAKHS_BY_CATEGORY } from "../../shared/const/player.const";
+import { squadLock } from "../../shared/utils/squad-composition";
 import { createMockGameApi } from "../game-api/mock-game-api";
 import { DEBUG_SCENARIOS, runDebugScenario } from "./debug-scenarios";
 
@@ -122,6 +123,47 @@ describe("debug scenarios", () => {
       BASE_PRICE_LAKHS_BY_CATEGORY.uncapped,
     );
     expect(purse?.squad.length).toBeLessThan(SQUAD_SIZE);
+  });
+
+  it("auction closing: a rival leads and the timer is nearly out", async () => {
+    const { auction, guestId } = await buildWithAuction("auction-closing");
+    expect(auction.lot?.highBid?.guestId).not.toBe(guestId);
+    expect(auction.lot).not.toBeNull();
+  });
+
+  it("auction rule locked: the open lot is one the squad rules lock", async () => {
+    const { auction, guestId } = await buildWithAuction("auction-rule-locked");
+    const squad =
+      auction.purses.find((p) => p.guestId === guestId)?.squad ?? [];
+    expect(auction.lot && squadLock(squad, auction.lot.player)).not.toBeNull();
+  });
+
+  it("auction late: twenty lots settled, with long records", async () => {
+    const { auction } = await buildWithAuction("auction-late");
+    expect(auction.status).toBe("running");
+    expect(auction.sold.length + auction.unsold.length).toBeGreaterThanOrEqual(
+      20,
+    );
+    expect(auction.log.length).toBeGreaterThan(20);
+    expect(auction.unsold.length).toBeGreaterThan(0);
+  });
+
+  it("auction endgame: all but two squads are full and a lot is open", async () => {
+    const { auction } = await buildWithAuction("auction-endgame");
+    const full = auction.purses.filter(
+      (purse) => purse.squad.length >= SQUAD_SIZE,
+    );
+    expect(auction.lot).not.toBeNull();
+    expect(full.length).toBeGreaterThanOrEqual(auction.purses.length - 2);
+  });
+
+  it("auction rival out: one rival holds a full squad", async () => {
+    const { auction, guestId } = await buildWithAuction("auction-rival-out");
+    const full = auction.purses.filter(
+      (purse) => purse.squad.length >= SQUAD_SIZE,
+    );
+    expect(full).toHaveLength(1);
+    expect(full[0]?.guestId).not.toBe(guestId);
   });
 
   it("auction complete: every lot settled, with no starting XI named", async () => {

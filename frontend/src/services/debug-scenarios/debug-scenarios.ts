@@ -1,6 +1,7 @@
 import { array } from "zod";
 import { BID_TIMER_MS, SQUAD_SIZE } from "../../shared/const/auction.const";
 import { LEAGUE_MATCHES } from "../../shared/const/league.const";
+import type { Auction } from "../../shared/types/auction.types";
 import { debugScenarioSchema } from "../../shared/types/debug-scenario.schema";
 import type { DebugScenario } from "../../shared/types/debug-scenario.types";
 import type { GameApi } from "../../shared/types/game-api.types";
@@ -91,6 +92,36 @@ export const DEBUG_SCENARIOS: readonly DebugScenario[] = array(
     title: "Auction: you are out, purse spent",
     description:
       "You have less than the lowest base price left, with places still open in your squad.",
+  },
+  {
+    id: "auction-closing",
+    title: "Auction: timer about to close",
+    description:
+      "A rival leads and the lot has a few seconds left, so the timer is red and says Closing.",
+  },
+  {
+    id: "auction-rule-locked",
+    title: "Auction: bid locked by the squad rules",
+    description:
+      "You hold enough of one role, so the open lot is locked for you and the card explains why.",
+  },
+  {
+    id: "auction-late",
+    title: "Auction: late, long records",
+    description:
+      "Twenty lots are settled, so the sold list, the unsold pool and the bid log are all long and the squads are part full.",
+  },
+  {
+    id: "auction-endgame",
+    title: "Auction: endgame, most owners are out",
+    description:
+      "All but two squads are full, so most of the owners list reads as out and only two owners can still bid.",
+  },
+  {
+    id: "auction-rival-out",
+    title: "Auction: a rival is out",
+    description:
+      "One rival owns a full squad, so the owners list shows them as out while the rest keep bidding.",
   },
   {
     id: "auction-complete",
@@ -227,16 +258,18 @@ async function openLobby(
  * @param context - The API, the viewer and the clock.
  * @param code - The lobby code.
  * @param guests - Every owner's guest ID.
+ * @param stop - Stops the auction early, where it stands, when it returns `true`.
  */
 async function runAuction(
   context: Context,
   code: string,
   guests: readonly string[],
+  stop?: (auction: Auction) => boolean,
 ): Promise<void> {
   const { api, advance } = context;
   for (let turn = 0; turn < 2_000; turn += 1) {
     const auction = await api.getAuction(code);
-    if (auction.status === "complete") {
+    if (auction.status === "complete" || stop?.(auction)) {
       return;
     }
     if (auction.lot) {
@@ -446,6 +479,73 @@ async function viewerPurse(context: Context, code: string): Promise<number> {
   );
 }
 
+/** How long the closing scenario leaves on the lot, long enough to survive the page load. */
+const CLOSING_LEFT_MS = 4000;
+
+/**
+ * Has the viewer buy at the base price, and let the rest lapse, until the open lot is one the
+ * squad rules lock them out of.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param code - The lobby code.
+ * @throws {Error} When no lot ever becomes locked for the viewer.
+ */
+async function lockViewerOut(context: Context, code: string): Promise<void> {
+  for (let lot = 0; lot < 300; lot += 1) {
+    const { auction, lot: open } = await openLot(context.api, code);
+    const squad =
+      auction.purses.find((item) => item.guestId === context.guestId)?.squad ??
+      [];
+    if (squadLock(squad, open.player) !== null) {
+      return;
+    }
+    await bidMinimum(context, code, context.guestId);
+    await lapseLot(context, code);
+  }
+  throw new Error("No lot became locked for the viewer.");
+}
+
+/**
+ * Settles lots with a mix of outcomes: every fourth lot lapses unsold, and on the rest two
+ * owners take turns bidding, so the sold list, the unsold pool and the bid log all grow.
+ *
+ * @param context - The API, the viewer and the clock.
+ * @param code - The lobby code.
+ * @param guests - Every owner's guest ID.
+ * @param lots - How many lots to settle.
+ */
+async function playMixedLots(
+  context: Context,
+  code: string,
+  guests: readonly string[],
+  lots: number,
+): Promise<void> {
+  for (let turn = 0; turn < lots * 4; turn += 1) {
+    const auction = await context.api.getAuction(code);
+    if (
+      auction.status === "complete" ||
+      auction.sold.length + auction.unsold.length >= lots
+    ) {
+      return;
+    }
+    if (auction.lot && turn % 4 !== 3) {
+      const first = guests[turn % guests.length];
+      const second = guests[(turn + 1) % guests.length];
+      for (const guestId of [first, second, first]) {
+        if (!guestId) {
+          continue;
+        }
+        try {
+          await bidMinimum(context, code, guestId);
+        } catch {
+          // This owner cannot bid on the lot, so the next one tries.
+        }
+      }
+    }
+    context.advance(BID_TIMER_MS + 1);
+  }
+}
+
 /**
  * Builds the auction substates: who leads, who is out, and what the records hold.
  *
@@ -468,7 +568,8 @@ async function auctionSubstate(id: string, context: Context): Promise<string> {
   if (id === "auction-complete-waiting") {
     return (await endedAuction(context, false)).code;
   }
-  const { code } = await startedAuction(context);
+  const lobby = await startedAuction(context);
+  const { code } = lobby;
   switch (id) {
     case "auction":
       break;
@@ -504,6 +605,39 @@ async function auctionSubstate(id: string, context: Context): Promise<string> {
     case "auction-squad-full": {
       await fillSquad(context, code, guestId);
       await bidMinimum(context, code, first.guestId);
+      break;
+    }
+    case "auction-closing": {
+      await bidMinimum(context, code, first.guestId);
+      context.advance(BID_TIMER_MS - CLOSING_LEFT_MS);
+      break;
+    }
+    case "auction-rule-locked": {
+      await lockViewerOut(context, code);
+      break;
+    }
+    case "auction-late": {
+      // Every fourth lot lapses unsold, and the rest are fought over by two owners.
+      await playMixedLots(context, code, lobby.guests, 20);
+      break;
+    }
+    case "auction-endgame": {
+      // Rotating bidders fill squads until only two owners still have places.
+      await runAuction(
+        context,
+        code,
+        lobby.guests,
+        (auction) =>
+          auction.lot !== null &&
+          auction.purses.filter((purse) => purse.squad.length >= SQUAD_SIZE)
+            .length >=
+            auction.purses.length - 2,
+      );
+      break;
+    }
+    case "auction-rival-out": {
+      await fillSquad(context, code, first.guestId);
+      await bidMinimum(context, code, guestId);
       break;
     }
     case "auction-purse-empty": {
@@ -653,6 +787,11 @@ export async function runDebugScenario(
     case "auction-cant-afford":
     case "auction-squad-full":
     case "auction-purse-empty":
+    case "auction-closing":
+    case "auction-rule-locked":
+    case "auction-late":
+    case "auction-endgame":
+    case "auction-rival-out":
     case "auction-complete":
     case "auction-complete-waiting":
       code = await auctionSubstate(id, context);

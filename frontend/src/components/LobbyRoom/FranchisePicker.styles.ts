@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
+import { stage } from "../../shared/const/auction-stage.stylex";
+import { media } from "../../shared/const/stage-media.stylex";
 import { crossbeam, tokens } from "../../shared/const/tokens.stylex";
 
 const rise = stylex.keyframes({
@@ -11,7 +13,11 @@ const stamp = stylex.keyframes({
   to: { opacity: 1, transform: "scale(1)" },
 });
 
-/** The franchise radios: ten raised tiles that turn recessed when locked by someone else. */
+/**
+ * The franchise radios: ten team-tinted tiles of one size. An open one stands off the ground, the
+ * viewer's pick gets a ring in its own colour, and one another owner holds is pressed in and
+ * muted. Each tile says its state in words, so colour is never the only signal.
+ */
 export const styles = stylex.create({
   fieldset: { minWidth: 0, margin: 0, padding: 0, border: 0 },
   legend: {
@@ -29,8 +35,9 @@ export const styles = stylex.create({
   },
   grid: {
     display: "grid",
-    gap: "0.75rem",
+    gap: "10px",
     marginTop: tokens.spaceMd,
+    gridAutoRows: "1fr",
     gridTemplateColumns: {
       default: "repeat(2, minmax(0, 1fr))",
       "@media (min-width: 900px)": "repeat(3, minmax(0, 1fr))",
@@ -39,15 +46,13 @@ export const styles = stylex.create({
   },
   cell: {
     position: "relative",
-    animationName: {
-      default: rise,
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
+    minWidth: 0,
+    animationName: { default: rise, [media.still]: "none" },
     animationDuration: "600ms",
     animationFillMode: "both",
-    animationTimingFunction: tokens.easingOut,
+    animationTimingFunction: stage.easeOut,
   },
-  delay: (index: number) => ({ animationDelay: `${index * 45 + 250}ms` }),
+  delay: (index: number) => ({ animationDelay: `${index * 45 + 200}ms` }),
   /** The radio covers its tile, invisible, so a click or a tap anywhere picks it. */
   input: {
     position: "absolute",
@@ -63,89 +68,109 @@ export const styles = stylex.create({
   tile: {
     position: "relative",
     display: "grid",
-    gridTemplateColumns: "auto 1fr",
-    gridTemplateAreas: '"abbr lock" "name name" "status status"',
-    alignItems: "center",
-    gap: "2px 8px",
-    height: "100%",
-    minHeight: "92px",
+    alignContent: "space-between",
+    gap: "14px",
     boxSizing: "border-box",
-    paddingBlock: "0.875rem 0.75rem",
-    paddingInline: "0.875rem",
-    borderColor: crossbeam.colorHairline,
-    borderRadius: "18px",
-    borderStyle: "solid",
-    borderWidth: "1px",
-    backgroundImage: crossbeam.gradientTile,
-    boxShadow: crossbeam.shadowTile,
-    transitionProperty: "border-color, box-shadow, background-color",
-    transitionDuration: tokens.durationDefault,
+    height: "100%",
+    minHeight: "9.5rem",
+    padding: "14px",
+    overflow: "hidden",
+    borderRadius: stage.radiusMd,
+    backgroundColor: stage.surface,
+    backgroundImage:
+      "linear-gradient(155deg, rgba(var(--team-rgb), 0.34), rgba(var(--team-rgb), 0.07) 62%)",
+    boxShadow: stage.raised,
+    color: stage.ink,
+    fontFamily: "var(--font-red-hat-text), system-ui, sans-serif",
+    transitionDuration: "260ms",
+    transitionProperty: "box-shadow, background-color",
+    transitionTimingFunction: stage.easeOut,
   },
-  hoverable: { borderColor: { ":hover": "rgba(255, 255, 255, 0.16)" } },
+  hoverable: {
+    transform: {
+      default: "none",
+      [media.hover]: { ":hover": "translateY(-2px)" },
+    },
+    transitionProperty: "box-shadow, background-color, transform",
+  },
   focused: {
-    outlineColor: crossbeam.colorGulf,
+    outlineColor: stage.ink,
     outlineOffset: "3px",
     outlineStyle: "solid",
-    outlineWidth: tokens.widthFocusRing,
+    outlineWidth: "2px",
   },
   picked: {
-    borderColor: crossbeam.colorPapaya,
-    boxShadow: `0 0 0 1px ${crossbeam.colorPapaya}`,
+    boxShadow: `${stage.raised}, 0 0 0 3px var(--team)`,
   },
   yours: {
-    borderColor: crossbeam.colorLime,
-    backgroundImage: crossbeam.gradientTileMine,
-    boxShadow: `0 0 0 1px ${crossbeam.colorLime}`,
+    boxShadow: `${stage.raised}, 0 0 0 3px var(--team), 0 0 26px rgba(var(--team-rgb), 0.35)`,
   },
   taken: {
-    borderColor: "rgba(255, 255, 255, 0.04)",
-    backgroundColor: crossbeam.colorTileTaken,
-    backgroundImage: "none",
-    boxShadow: crossbeam.shadowTileInset,
+    backgroundColor: stage.ground,
+    backgroundImage:
+      "linear-gradient(155deg, rgba(var(--team-rgb), 0.12), transparent 70%)",
+    boxShadow: stage.inset,
     cursor: "not-allowed",
+    filter: "saturate(0.45)",
   },
-  abbr: {
-    gridArea: "abbr",
+  watermark: {
+    position: "absolute",
+    right: "-4px",
+    top: "-14px",
+    color: "rgba(var(--team-rgb), 0.2)",
+    fontFamily: "var(--font-red-hat-display), system-ui, sans-serif",
+    fontSize: "4.75rem",
+    fontWeight: 900,
+    letterSpacing: "-0.04em",
+    lineHeight: 1,
+    pointerEvents: "none",
+    userSelect: "none",
+  },
+  top: {
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "8px",
+  },
+  badge: {
     display: "inline-flex",
     alignItems: "center",
-    gap: "8px",
-    color: crossbeam.colorChalk,
-    fontFamily: crossbeam.fontDisplay,
-    fontSize: "1.25rem",
+    justifyContent: "center",
+    minWidth: "2.75rem",
+    paddingBlock: "0.25rem",
+    paddingInline: "0.5rem",
+    borderRadius: "999px",
+    backgroundColor: "var(--team)",
+    boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.18) inset",
+    color: stage.inkOnTeam,
+    fontFamily: "var(--font-red-hat-display), system-ui, sans-serif",
+    fontSize: "0.75rem",
     fontWeight: 800,
-    letterSpacing: "0.02em",
-  },
-  dot: (color: string) => ({
-    flexShrink: 0,
-    width: "10px",
-    height: "10px",
-    borderRadius: "50%",
-    backgroundColor: color,
-    boxShadow: "0 0 0 1.5px rgba(255, 255, 255, 0.4)",
-  }),
-  name: {
-    gridArea: "name",
-    color: crossbeam.colorChalkMuted,
-    fontSize: crossbeam.fontSizeLabel,
-    lineHeight: 1.3,
-  },
-  status: {
-    gridArea: "status",
-    color: crossbeam.colorChalkMuted,
-    fontSize: crossbeam.fontSizeHint,
-    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: "0.04em",
+    lineHeight: 1,
   },
   lockIcon: {
-    gridArea: "lock",
-    justifySelf: "end",
-    animationName: {
-      default: stamp,
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
+    display: "inline-flex",
+    color: stage.ink,
+    animationName: { default: stamp, [media.still]: "none" },
     animationDuration: "500ms",
-    animationTimingFunction: tokens.easingOut,
+    animationTimingFunction: stage.easeOut,
   },
-  pickedText: { color: crossbeam.colorPapaya },
-  yoursText: { color: crossbeam.colorLime },
-  muted: { color: crossbeam.colorChalkFaint },
+  bottom: { position: "relative", display: "grid", gap: "4px" },
+  name: {
+    color: stage.ink,
+    fontFamily: "var(--font-red-hat-display), system-ui, sans-serif",
+    fontSize: "1rem",
+    fontWeight: 800,
+    lineHeight: 1.2,
+    overflowWrap: "anywhere",
+    textWrap: "balance",
+  },
+  status: {
+    color: stage.inkMuted,
+    fontSize: "0.8125rem",
+    lineHeight: 1.3,
+  },
+  statusStrong: { color: stage.ink, fontWeight: 700 },
 });

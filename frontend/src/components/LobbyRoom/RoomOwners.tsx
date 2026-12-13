@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { Owner } from "../../shared/types/lobby.types";
 import { franchiseAbbreviation } from "../../shared/utils/franchise-label";
 import { lobbyAdmin } from "../../shared/utils/lobby-room";
+import { teamStyle } from "../../shared/utils/team-style";
 import { CrownIcon, LockIcon } from "./RoomIcons";
 import { styles } from "./RoomOwners.styles";
 
@@ -15,8 +16,8 @@ type RoomOwnersProps = {
 };
 
 /**
- * The owners in the lobby. The admin and the viewer are marked with words and a
- * shape, not colour alone: an "Admin" badge with a crown, and a "You" badge.
+ * The owners in the lobby as team-tinted tiles. The admin and the viewer are marked
+ * with words and a shape, not colour alone: an "Admin" tag with a crown, and a "You" tag.
  *
  * @param props.owners - The lobby's owners.
  * @param props.guestId - The viewer's guest ID.
@@ -39,32 +40,24 @@ export function RoomOwners({ owners, guestId }: RoomOwnersProps) {
               {...stylex.props(
                 styles.row,
                 styles.delay(index),
-                isYou && styles.you,
+                owner.franchiseId === null && styles.empty,
+                isYou && owner.franchiseId !== null && styles.you,
               )}
+              style={teamStyle(owner.franchiseId)}
             >
-              <span
-                aria-hidden="true"
-                {...stylex.props(styles.avatar, isAdmin && styles.admin)}
-              >
-                {owner.displayName.charAt(0).toUpperCase()}
-              </span>
-              <span {...stylex.props(styles.main)}>
-                <span {...stylex.props(styles.top)}>
-                  <strong {...stylex.props(styles.name)}>
-                    {owner.displayName}
-                  </strong>
-                  {isAdmin ? (
-                    <span {...stylex.props(styles.badge, styles.adminBadge)}>
-                      <CrownIcon size={14} />
-                      Admin
-                    </span>
-                  ) : null}
-                  {isYou ? (
-                    <span {...stylex.props(styles.badge, styles.youBadge)}>
-                      You
-                    </span>
-                  ) : null}
+              {owner.franchiseId !== null ? (
+                <span aria-hidden="true" {...stylex.props(styles.badge)}>
+                  {franchiseAbbreviation(owner.franchiseId)}
                 </span>
+              ) : (
+                <span aria-hidden="true" {...stylex.props(styles.seat)}>
+                  —
+                </span>
+              )}
+              <span {...stylex.props(styles.main)}>
+                <strong {...stylex.props(styles.name)}>
+                  {owner.displayName}
+                </strong>
                 <span
                   {...stylex.props(
                     styles.franchise,
@@ -80,6 +73,15 @@ export function RoomOwners({ owners, guestId }: RoomOwnersProps) {
                     "No franchise yet"
                   )}
                 </span>
+              </span>
+              <span {...stylex.props(styles.tags)}>
+                {isAdmin ? (
+                  <span {...stylex.props(styles.tag)}>
+                    <CrownIcon size={12} />
+                    Admin
+                  </span>
+                ) : null}
+                {isYou ? <span {...stylex.props(styles.tag)}>You</span> : null}
               </span>
             </li>
           );

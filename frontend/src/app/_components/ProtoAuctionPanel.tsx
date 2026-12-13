@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AuctionRoom } from "../../components/AuctionRoom/AuctionRoom";
+import { AuctionStage } from "../../components/AuctionStage/AuctionStage";
 import { useGuestSession } from "../../components/GuestSessionProvider/GuestSessionProvider";
 import {
   notify,
@@ -247,7 +247,7 @@ export function ProtoAuctionPanel({
   }
 
   return (
-    <AuctionRoom
+    <AuctionStage
       lobbyName={lobby.name}
       owners={lobby.owners}
       auction={auction}

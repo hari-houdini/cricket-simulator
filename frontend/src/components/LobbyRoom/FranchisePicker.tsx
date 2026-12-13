@@ -10,6 +10,7 @@ import {
   franchiseHolder,
   franchiseTone,
 } from "../../shared/utils/lobby-room";
+import { teamStyle } from "../../shared/utils/team-style";
 import { styles } from "./FranchisePicker.styles";
 import { LockIcon } from "./RoomIcons";
 
@@ -92,6 +93,7 @@ export function FranchisePicker({
             <div
               key={team.id}
               {...stylex.props(styles.cell, styles.delay(index))}
+              style={teamStyle(team.id)}
             >
               <input
                 type="radio"
@@ -120,42 +122,31 @@ export function FranchisePicker({
                   focusedId === team.id && styles.focused,
                 )}
               >
-                <span
-                  {...stylex.props(
-                    styles.abbr,
-                    tone === "taken" && styles.muted,
-                  )}
-                >
-                  <span {...stylex.props(styles.dot(team.color))} />
+                <span {...stylex.props(styles.watermark)}>
                   {team.abbreviation}
                 </span>
-                {tone === "taken" || tone === "yours" ? (
+                <span {...stylex.props(styles.top)}>
+                  <span {...stylex.props(styles.badge)}>
+                    {team.abbreviation}
+                  </span>
+                  {tone === "taken" || tone === "yours" ? (
+                    <span {...stylex.props(styles.lockIcon)}>
+                      <LockIcon />
+                    </span>
+                  ) : null}
+                </span>
+                <span {...stylex.props(styles.bottom)}>
+                  <span {...stylex.props(styles.name)}>{team.name}</span>
                   <span
                     {...stylex.props(
-                      styles.lockIcon,
-                      tone === "yours" ? styles.yoursText : styles.muted,
+                      styles.status,
+                      tone !== "open" &&
+                        tone !== "taken" &&
+                        styles.statusStrong,
                     )}
                   >
-                    <LockIcon />
+                    {status}
                   </span>
-                ) : null}
-                <span
-                  {...stylex.props(
-                    styles.name,
-                    tone === "taken" && styles.muted,
-                  )}
-                >
-                  {team.name}
-                </span>
-                <span
-                  {...stylex.props(
-                    styles.status,
-                    tone === "picked" && styles.pickedText,
-                    tone === "yours" && styles.yoursText,
-                    tone === "taken" && styles.muted,
-                  )}
-                >
-                  {status}
                 </span>
               </span>
             </div>
