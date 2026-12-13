@@ -1,14 +1,16 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
+import type { CSSProperties } from "react";
 
 import type { Player } from "../../shared/types/player.types";
+import { teamStyle } from "../../shared/utils/team-style";
 import {
   addBlock,
   type XiAddBlock,
   type XiDraft,
 } from "../../shared/utils/xi-draft";
-import { Drawer } from "../Drawer/Drawer";
+import { StageDrawer } from "../AuctionStage/StageDrawer";
 import { XiPlayerMarks } from "./XiPlayerMarks";
 import { styles } from "./XiSelection.styles";
 
@@ -18,6 +20,12 @@ const ADD_BLOCK_TEXT = {
   "overseas-cap": "The XI already has 4 overseas players.",
 } as const satisfies Record<XiAddBlock, string>;
 
+/** The font variables the page shell defines, which a portalled drawer has to be handed. */
+const FONT_VARIABLES = [
+  "--font-red-hat-display",
+  "--font-red-hat-text",
+] as const;
+
 /** The props for {@link XiSquadDrawer}. */
 type XiSquadDrawerProps = {
   /** The whole squad. */
@@ -26,6 +34,8 @@ type XiSquadDrawerProps = {
   readonly draft: XiDraft;
   /** The control that opened the drawer. */
   readonly opener: HTMLElement | null;
+  /** The owner's franchise, so the drawer wears the same colour as the screen. */
+  readonly franchiseId: string | null;
   readonly onClose: () => void;
   readonly onAdd: (id: string) => void;
   readonly onRemove: (id: string) => void;
@@ -42,8 +52,25 @@ type XiSquadDrawerProps = {
  */
 export function XiSquadDrawer(props: XiSquadDrawerProps) {
   const { players, draft } = props;
+  // A portal leaves the page's custom properties behind, so the fonts and the team colour are
+  // carried over by value.
+  const computed = props.opener ? getComputedStyle(props.opener) : null;
+  const carried = {
+    ...Object.fromEntries(
+      FONT_VARIABLES.map((name) => [
+        name,
+        computed?.getPropertyValue(name) ?? "",
+      ]),
+    ),
+    ...teamStyle(props.franchiseId),
+  } as CSSProperties;
   return (
-    <Drawer title="Your squad" opener={props.opener} onClose={props.onClose}>
+    <StageDrawer
+      title="Your squad"
+      opener={props.opener}
+      onClose={props.onClose}
+      fonts={carried}
+    >
       <p {...stylex.props(styles.hint)}>
         {draft.order.length} of 11 picked. Add players to the end of the batting
         order, then drag them into place on the main screen.
@@ -118,6 +145,6 @@ export function XiSquadDrawer(props: XiSquadDrawerProps) {
           );
         })}
       </ul>
-    </Drawer>
+    </StageDrawer>
   );
 }

@@ -5,6 +5,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 
 import type { Player } from "../../shared/types/player.types";
 import { XiPlayerMarks } from "./XiPlayerMarks";
+import { positionBadge } from "./XiSelection.const";
 import { styles } from "./XiSelection.styles";
 
 /** The props for {@link XiTile}. */
@@ -112,11 +113,12 @@ export function XiTile(props: XiTileProps) {
         props.drop && styles.tileDrop,
       )}
     >
-      {position !== null ? (
-        <span aria-hidden="true" {...stylex.props(styles.number)}>
-          {position}
-        </span>
-      ) : null}
+      <span aria-hidden="true" {...stylex.props(styles.number)}>
+        {positionBadge(position)}
+      </span>
+      <span aria-hidden="true" {...stylex.props(styles.badge)}>
+        {positionBadge(position)}
+      </span>
       <div {...stylex.props(styles.who)}>
         <span {...stylex.props(styles.name)}>
           <span {...stylex.props(styles.hiddenText)}>{label}: </span>

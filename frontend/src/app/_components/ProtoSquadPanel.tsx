@@ -19,6 +19,8 @@ type ProtoSquadPanelProps = {
   readonly deadlineMs: number | null;
   /** How many owners have not locked yet, this one included. */
   readonly waitingOn: number;
+  /** The viewer's franchise, whose colour tints the screen. */
+  readonly franchiseId: string | null;
 };
 
 /**
@@ -34,6 +36,7 @@ export function ProtoSquadPanel({
   onSaved,
   deadlineMs,
   waitingOn,
+  franchiseId,
 }: ProtoSquadPanelProps) {
   const { api, guestId } = useGuestSession();
   const [squad, setSquad] = useState<Squad | null>(null);
@@ -102,6 +105,7 @@ export function ProtoSquadPanel({
   return (
     <section aria-label="Starting XI" {...stylex.props(styles.panel)}>
       <XiSelection
+        franchiseId={franchiseId}
         squad={squad}
         pending={pending}
         error={actionError}

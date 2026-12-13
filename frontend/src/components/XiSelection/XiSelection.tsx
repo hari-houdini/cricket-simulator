@@ -13,6 +13,7 @@ import { XI_SELECTION_SECONDS, XI_SIZE } from "../../shared/const/squad.const";
 import type { Squad } from "../../shared/types/squad.types";
 import { describeXiBlock } from "../../shared/utils/describe-api-error";
 import { createSeededRandom } from "../../shared/utils/seeded-random";
+import { teamStyle } from "../../shared/utils/team-style";
 import {
   xiCompositionBlock,
   xiProgress,
@@ -52,6 +53,8 @@ export type XiSelectionProps = {
   readonly seconds?: number;
   /** Owners who have not locked yet, shown once this owner has locked. */
   readonly waitingOn?: number;
+  /** The owner's franchise, whose colour tints the tiles, pills and glass. Neutral when null. */
+  readonly franchiseId?: string | null;
 };
 
 /** What a pointer drag is doing. */
@@ -92,6 +95,7 @@ export function XiSelection({
   seed,
   seconds = XI_SELECTION_SECONDS,
   waitingOn,
+  franchiseId = null,
 }: XiSelectionProps) {
   const players = squad.players;
   const locked = squad.startingXi !== null;
@@ -341,7 +345,7 @@ export function XiSelection({
   });
 
   return (
-    <div {...stylex.props(styles.screen)}>
+    <div {...stylex.props(styles.screen)} style={teamStyle(franchiseId)}>
       <header {...stylex.props(styles.head)}>
         <p {...stylex.props(styles.kicker)}>Before the season</p>
         <p {...stylex.props(styles.lede)}>
@@ -520,6 +524,7 @@ export function XiSelection({
           players={players}
           draft={draft}
           opener={opener}
+          franchiseId={franchiseId}
           onClose={() => setOpener(null)}
           onAdd={(id) => {
             setDraft((d) => addToXi(d, players, id));

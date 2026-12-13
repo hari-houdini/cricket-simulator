@@ -406,7 +406,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
       {pickingXi ? (
         <section
           aria-labelledby="xi-section-heading"
-          {...stylex.props(styles.section)}
+          {...stylex.props(styles.section, styles.sectionXi)}
         >
           <h2 id="xi-section-heading" {...stylex.props(styles.sectionTitle)}>
             Pick your starting XI
@@ -415,6 +415,10 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
             code={lobby.code}
             deadlineMs={lobby.xiDeadlineMs}
             waitingOn={waitingOn}
+            franchiseId={
+              lobby.owners.find((owner) => owner.guestId === guestId)
+                ?.franchiseId ?? null
+            }
             onSaved={() => {
               notify({
                 tone: "success",

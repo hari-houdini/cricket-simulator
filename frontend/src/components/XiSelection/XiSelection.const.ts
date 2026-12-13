@@ -18,3 +18,13 @@ export const ROLE_SHORT = {
 
 /** The seconds in the last stretch when the clock turns urgent. */
 export const XI_LOW_SECONDS = 20;
+
+/**
+ * The text of a tile's position badge: the batting position, or `IP` for the impact player.
+ *
+ * @param position - Batting position from 1, or null for the impact player.
+ * @returns The badge text.
+ */
+export function positionBadge(position: number | null): string {
+  return position === null ? "IP" : String(position);
+}

@@ -20,6 +20,8 @@ export const styles = stylex.create({
     flexDirection: "column",
     gap: tokens.spaceMd,
   },
+  /** The XI screen keeps to the same 1024px column as the auction and the lobby. */
+  sectionXi: { width: "100%", maxWidth: "1024px", marginInline: "auto" },
   sectionTitle: {
     margin: 0,
     fontFamily: tokens.fontSerif,
