@@ -65,6 +65,7 @@ export const styles = stylex.create({
     maxWidth: "46ch",
     color: league.chalk2,
   },
+  results: { paddingBottom: "20px" },
   cols: {
     display: "grid",
     gridTemplateColumns: {

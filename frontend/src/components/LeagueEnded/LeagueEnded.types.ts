@@ -1,5 +1,6 @@
 import type { Standing } from "../../shared/types/league.types";
 import type { Owner } from "../../shared/types/lobby.types";
+import type { KnockoutPlaces } from "../KnockoutResults/KnockoutResults.types";
 
 /** The props for {@link LeagueEnded}. */
 export type LeagueEndedProps = {
@@ -21,4 +22,9 @@ export type LeagueEndedProps = {
   readonly pending: boolean;
   /** Starts the playoffs for the whole lobby. Only the admin's button calls it. */
   readonly onProceed: () => void;
+  /**
+   * The knockout's four places, set when no owner's franchise reached the playoffs and the game
+   * played them out. The screen then shows the results and a button to the awards ceremony.
+   */
+  readonly knockout?: KnockoutPlaces | null;
 };

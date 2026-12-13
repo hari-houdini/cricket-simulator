@@ -36,7 +36,9 @@ export const Admin: Story = {
         canvas.getByRole("heading", { name: "The league is over" }),
       ).toBeVisible(),
     );
-    await expect(canvas.getByRole("table")).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { name: "Final table" }),
+    ).toBeVisible();
     await userEvent.click(
       canvas.getByRole("button", { name: "Start the playoffs" }),
     );

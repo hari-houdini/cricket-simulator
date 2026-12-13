@@ -1,245 +1,211 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { crossbeam, league } from "../../shared/const/tokens.stylex";
-
-/** Turns an animation off for people who ask for reduced motion. */
-const still = "@media (prefers-reduced-motion: reduce)";
-const roomy = "@media (min-width: 560px)";
-const tiny = "@media (max-width: 359px)";
+import { stage } from "../../shared/const/auction-stage.stylex";
+import { media } from "../../shared/const/stage-media.stylex";
+import { crossbeam } from "../../shared/const/tokens.stylex";
 
 const rise = stylex.keyframes({
-  from: { opacity: 0, transform: "translateY(10px)" },
+  from: { opacity: 0, transform: "translateY(14px)" },
+  to: { opacity: 1, transform: "none" },
 });
-const grow = stylex.keyframes({ from: { transform: "scaleX(0)" } });
-const sweep = stylex.keyframes({
-  from: { opacity: 0, transform: "translateX(-110%)" },
-  "15%": { opacity: 1 },
-  "85%": { opacity: 1 },
-  to: { opacity: 0, transform: "translateX(260%)" },
+const grow = stylex.keyframes({
+  from: { transform: "scaleX(0)" },
+  to: { transform: "scaleX(var(--fill, 0))" },
 });
-const line = stylex.keyframes({
-  from: { opacity: 0, transform: "scaleX(0)" },
-});
-const settle = stylex.keyframes({ to: { opacity: 0.86 } });
-const mute = stylex.keyframes({ to: { filter: "saturate(0.15)" } });
-
-const ownRing = "rgba(156, 196, 232, 0.8)";
+const settle = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 /**
- * StyleX rules for {@link FinalTable}, from the final-table prototype. The bars grow in each
- * team's colour, a light sweeps the line under fourth, then the teams that are out fade and
- * lose their colour.
+ * The league table as owner-style tiles inside a glass block. Every row reads its own `--team`,
+ * `--team-rgb` and `--fill` from the inline style on its list item.
  */
 export const styles = stylex.create({
-  card: {
+  block: {
+    position: "relative",
     boxSizing: "border-box",
     minWidth: 0,
-    borderColor: league.glassLine,
-    borderRadius: "24px",
+    display: "grid",
+    gap: "12px",
+    padding: "16px",
+    borderColor: "rgba(206, 255, 230, 0.14)",
+    borderRadius: crossbeam.radiusCard,
     borderStyle: "solid",
     borderWidth: "1px",
-    backgroundColor: {
-      default: "#181b21",
-      "@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))":
-        league.glass,
-    },
-    boxShadow:
-      "0 18px 40px -18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
-    backdropFilter: "blur(18px) saturate(1.25)",
-    WebkitBackdropFilter: "blur(18px) saturate(1.25)",
-    paddingBlock: { default: "12px 8px", [roomy]: "14px 10px" },
-    paddingInline: { default: "6px", [roomy]: "12px", [tiny]: "4px" },
+    backgroundImage:
+      "linear-gradient(165deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02))",
+    boxShadow: crossbeam.shadowCard,
+    backdropFilter: crossbeam.filterGlass,
+    WebkitBackdropFilter: crossbeam.filterGlass,
+    color: stage.ink,
   },
-  table: {
-    width: "100%",
-    borderCollapse: "separate",
-    borderSpacing: "0 6px",
-  },
-  head: {
-    paddingBlock: "0 2px",
-    paddingInline: { default: "4px", [roomy]: "8px" },
-    color: league.chalk2,
-    fontSize: "0.75rem",
-    fontWeight: 600,
-    textAlign: "right",
-  },
-  headLeft: { textAlign: "left" },
-  headAbbr: { textDecoration: "none" },
-  cell: {
-    paddingBlock: { default: "9px", [roomy]: "10px", [tiny]: "8px" },
-    paddingInline: { default: "4px", [roomy]: "8px", [tiny]: "3px" },
-    backgroundColor: league.carbon2,
-    color: crossbeam.colorChalk,
-    fontSize: { default: "0.9375rem", [tiny]: "0.875rem" },
-    fontVariantNumeric: "tabular-nums",
-    textAlign: "right",
-  },
-  cellOut: { color: league.chalk2 },
-  cellIn: {
-    backgroundColor: league.carbon3,
-    boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.06)",
-  },
-  first: {
-    width: { default: "1.9rem", [tiny]: "1.6rem" },
-    paddingInlineStart: { default: "8px", [tiny]: "6px" },
-    borderStartStartRadius: "14px",
-    borderEndStartRadius: "14px",
-    textAlign: "left",
-  },
-  last: {
-    paddingInlineEnd: { default: "8px", [roomy]: "10px" },
-    borderStartEndRadius: "14px",
-    borderEndEndRadius: "14px",
-  },
-  pos: { fontWeight: 400 },
-  posIn: { color: crossbeam.colorLime, fontWeight: 800 },
-  teamCell: { textAlign: "left" },
-  // The viewer's own row is outlined, one edge at a time, because a row cannot take a border.
-  ownMiddle: {
-    boxShadow: `inset 0 1px 0 ${ownRing}, inset 0 -1px 0 ${ownRing}`,
-  },
-  ownFirst: {
-    boxShadow: `inset 1px 1px 0 ${ownRing}, inset 0 -1px 0 ${ownRing}`,
-  },
-  ownLast: {
-    boxShadow: `inset -1px 1px 0 ${ownRing}, inset 0 -1px 0 ${ownRing}`,
-  },
-  row: {
-    animationName: { default: rise, [still]: "none" },
-    animationDuration: "600ms",
-    animationFillMode: "both",
-    animationTimingFunction: league.easeOut,
-  },
-  rowDelay: (index: number) => ({ animationDelay: `${index * 60}ms` }),
-  rowOut: {
-    animationName: { default: `${rise}, ${settle}`, [still]: "none" },
-    animationDuration: "600ms, 700ms",
-    animationFillMode: "both, forwards",
-    animationTimingFunction: `${league.easeOut}, ${league.easeOut}`,
-    opacity: { default: null, [still]: 0.86 },
-  },
-  rowOutDelay: (index: number) => ({
-    animationDelay: `${index * 60}ms, 2000ms`,
-  }),
-  team: {
-    display: "flex",
-    flexDirection: { default: "column", [roomy]: "row" },
-    flexWrap: "wrap",
-    alignItems: { default: "flex-start", [roomy]: "center" },
-    gap: { default: "4px", [roomy]: "8px" },
-  },
-  name: { display: "flex", alignItems: "center", gap: "8px", minWidth: 0 },
-  dot: (hex: string) => ({
-    flexShrink: 0,
-    width: "10px",
-    height: "10px",
-    borderRadius: "50%",
-    backgroundColor: hex,
-    boxShadow: "0 0 0 2px rgba(0, 0, 0, 0.35)",
-  }),
-  abbr: {
+  title: {
+    margin: 0,
     fontFamily: crossbeam.fontDisplay,
+    fontSize: "1.25rem",
     fontWeight: 800,
-    letterSpacing: "0.02em",
   },
-  full: {
-    display: { default: "none", [roomy]: "inline" },
-    color: league.chalk2,
-    fontSize: "0.875rem",
-    fontWeight: 400,
+  list: {
+    display: "grid",
+    gap: "8px",
+    margin: 0,
+    padding: 0,
+    listStyle: "none",
+    gridTemplateColumns: "minmax(0, 1fr)",
   },
-  tag: (hex: string) => ({
-    display: "inline-block",
-    paddingBlock: 0,
-    paddingInline: { default: "7px", [roomy]: "9px" },
-    borderRadius: "999px",
-    backgroundColor: hex,
-    color: "#0a0d14",
-    fontSize: { default: "0.625rem", [roomy]: "0.6875rem" },
-    fontWeight: 800,
-    lineHeight: 1.7,
-  }),
-  track: {
-    boxSizing: "border-box",
-    width: "100%",
-    flexBasis: { default: "auto", [roomy]: "100%" },
-    height: "4px",
-    borderRadius: "999px",
-    backgroundColor: league.carbon0,
-    boxShadow: "inset 1px 1px 3px rgba(0, 0, 0, 0.7)",
-    overflow: "hidden",
-  },
-  fill: {
-    display: "block",
-    height: "100%",
-    borderRadius: "999px",
-    transformOrigin: "left",
-    animationName: { default: grow, [still]: "none" },
-    animationDuration: "1100ms",
-    animationFillMode: "both",
-    animationTimingFunction: league.easeOut,
-  },
-  fillPaint: (hex: string, percent: number, index: number) => ({
-    width: `${percent}%`,
-    backgroundImage: `linear-gradient(90deg, ${hex}, ${hex}99)`,
-    animationDelay: `${150 + index * 70}ms`,
-  }),
-  fillOut: {
-    animationName: { default: `${grow}, ${mute}`, [still]: "none" },
-    animationDuration: "1100ms, 700ms",
-    animationFillMode: "both, forwards",
-    animationTimingFunction: `${league.easeOut}, ${league.easeOut}`,
-    filter: { default: null, [still]: "saturate(0.15)" },
-  },
-  cutCell: {
-    paddingBlock: "4px",
-    paddingInline: 0,
-    overflow: "hidden",
-  },
-  cut: {
+  delay: (index: number) => ({ animationDelay: `${120 + index * 55}ms` }),
+
+  /* the tile */
+  row: {
     position: "relative",
+    display: "grid",
+    gridTemplateColumns: "auto minmax(0, 1fr)",
+    gridTemplateAreas: '"pos main" "stats stats"',
+    alignItems: "center",
+    columnGap: "12px",
+    rowGap: "10px",
+    boxSizing: "border-box",
+    minWidth: 0,
+    overflow: "hidden",
+    isolation: "isolate",
+    padding: "12px 14px",
+    borderRadius: stage.radiusMd,
+    backgroundColor: stage.surface,
+    boxShadow: stage.raisedSm,
+    color: stage.ink,
+    /** The wash is the points bar: it fills from the left to the team's share of the best. */
+    "::before": {
+      content: '""',
+      position: "absolute",
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+      zIndex: -1,
+      pointerEvents: "none",
+      backgroundImage:
+        "linear-gradient(90deg, rgba(var(--team-rgb), 0.55), rgba(var(--team-rgb), 0.16))",
+      transformOrigin: "left center",
+      transform: "scaleX(var(--fill, 0))",
+      animationName: { default: grow, [media.still]: "none" },
+      animationDuration: "900ms",
+      animationDelay: "400ms",
+      animationFillMode: "backwards",
+      animationTimingFunction: stage.easeOut,
+    },
+    animationName: { default: rise, [media.still]: "none" },
+    animationDuration: "560ms",
+    animationFillMode: "both",
+    animationTimingFunction: stage.easeOut,
+  },
+  out: {
+    filter: "saturate(0.4)",
+    opacity: 0.82,
+  },
+  mine: {
+    boxShadow: `${stage.raisedSm}, 0 0 0 2px var(--team), 0 0 22px rgba(var(--team-rgb), 0.35)`,
+  },
+  watermark: {
+    position: "absolute",
+    right: "-2px",
+    top: "-12px",
+    zIndex: -1,
+    color: "rgba(var(--team-rgb), 0.2)",
+    fontFamily: "var(--font-red-hat-display), system-ui, sans-serif",
+    fontSize: "4rem",
+    fontWeight: 900,
+    letterSpacing: "-0.04em",
+    lineHeight: 1,
+    pointerEvents: "none",
+    userSelect: "none",
+  },
+  pos: {
+    gridArea: "pos",
+    display: "inline-grid",
+    placeItems: "center",
+    minWidth: "2.25rem",
+    height: "1.75rem",
+    paddingInline: "10px",
+    borderRadius: "999px",
+    backgroundColor: "var(--team)",
+    color: stage.inkOnTeam,
+    fontFamily: "var(--font-red-hat-display), system-ui, sans-serif",
+    fontSize: "0.875rem",
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: 900,
+  },
+  main: { gridArea: "main", display: "grid", gap: "4px", minWidth: 0 },
+  name: {
+    fontFamily: "var(--font-red-hat-display), system-ui, sans-serif",
+    fontSize: "1rem",
+    fontWeight: 800,
+    lineHeight: 1.15,
+    overflowWrap: "anywhere",
+  },
+  sub: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" },
+  status: {
+    paddingBlock: "1px",
+    paddingInline: "8px",
+    borderRadius: "999px",
+    backgroundColor: "rgba(8, 11, 17, 0.45)",
+    boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.22)",
+    color: stage.ink,
+    fontSize: "0.6875rem",
+    fontWeight: 800,
+    letterSpacing: "0.04em",
+    textTransform: "uppercase",
+  },
+  owner: { color: stage.ink, fontSize: "0.8125rem", fontWeight: 600 },
+  stats: {
+    gridArea: "stats",
+    display: "grid",
+    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+    gap: "6px",
+    margin: 0,
+  },
+  stat: {
+    display: "grid",
+    gap: "1px",
+    margin: 0,
+    paddingBlock: "6px",
+    paddingInline: "10px",
+    borderRadius: stage.radiusSm,
+    backgroundColor: "rgba(8, 11, 17, 0.5)",
+    boxShadow: stage.inset,
+  },
+  key: { margin: 0, fontSize: "0.6875rem", letterSpacing: "0.06em" },
+  abbr: { textDecoration: "none", color: stage.inkMuted },
+  value: {
+    margin: 0,
+    fontFamily: "var(--font-red-hat-display), system-ui, sans-serif",
+    fontSize: "0.9375rem",
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: 800,
+  },
+  points: { color: "var(--team)" },
+
+  /* the playoff line */
+  cut: {
     display: "flex",
     alignItems: "center",
-    gap: "12px",
-    height: "24px",
-    overflow: "hidden",
-    color: crossbeam.colorLime,
-    fontSize: "0.75rem",
-    fontWeight: 800,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
+    gap: "10px",
+    gridColumn: "1 / -1",
+    paddingBlock: "4px",
+    animationName: { default: settle, [media.still]: "none" },
+    animationDuration: "600ms",
+    animationDelay: "500ms",
+    animationFillMode: "both",
   },
   rule: {
     flex: 1,
     height: "2px",
-    backgroundImage: `linear-gradient(90deg, transparent, ${crossbeam.colorLime})`,
-    boxShadow: "0 5px 14px rgba(206, 220, 0, 0.45)",
-    transformOrigin: "left",
-    animationName: { default: line, [still]: "none" },
-    animationDuration: "1100ms",
-    animationDelay: "1300ms",
-    animationFillMode: "both",
-    animationTimingFunction: league.easeOut,
-  },
-  ruleRight: {
-    backgroundImage: `linear-gradient(270deg, transparent, ${crossbeam.colorLime})`,
-    transformOrigin: "right",
-  },
-  light: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "34%",
-    height: "100%",
+    borderRadius: "999px",
     backgroundImage:
-      "linear-gradient(90deg, transparent, rgba(238, 240, 243, 0.55), transparent)",
-    opacity: 0,
-    pointerEvents: "none",
-    animationName: { default: sweep, [still]: "none" },
-    animationDuration: "1300ms",
-    animationDelay: "1300ms",
-    animationFillMode: "both",
-    animationTimingFunction: league.easeOut,
+      "linear-gradient(90deg, transparent, rgba(206, 220, 0, 0.7), transparent)",
   },
-  label: { flexShrink: 0 },
+  label: {
+    color: crossbeam.colorLime,
+    fontSize: "0.75rem",
+    fontWeight: 800,
+    letterSpacing: "0.1em",
+    textTransform: "uppercase",
+  },
 });

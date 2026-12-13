@@ -10,7 +10,6 @@ import {
   ErrorScreen,
 } from "../../components/ErrorScreen/ErrorScreen";
 import { useGuestSession } from "../../components/GuestSessionProvider/GuestSessionProvider";
-import { LeagueEnded } from "../../components/LeagueEnded/LeagueEnded";
 import { LobbyRoom } from "../../components/LobbyRoom/LobbyRoom";
 import { notify } from "../../components/Notifier/Notifier";
 import { PlayoffsPanel } from "../../components/PlayoffsPanel/PlayoffsPanel";
@@ -27,6 +26,7 @@ import { franchiseName } from "../../shared/utils/franchise-label";
 import { LobbyNotFoundError } from "../../shared/utils/game-api.errors";
 import { lobbyAdmin } from "../../shared/utils/lobby-room";
 import { ProtoAuctionPanel } from "./ProtoAuctionPanel";
+import { ProtoLeagueEnded } from "./ProtoLeagueEnded";
 import { styles } from "./ProtoLobby.styles";
 import { ProtoSquadPanel } from "./ProtoSquadPanel";
 
@@ -371,7 +371,7 @@ export function ProtoLobby({ code }: ProtoLobbyProps) {
 
   if (lobby.phase === "league-ended") {
     return (
-      <LeagueEnded
+      <ProtoLeagueEnded
         lobbyName={lobby.name}
         code={lobby.code}
         standings={finalStandings}

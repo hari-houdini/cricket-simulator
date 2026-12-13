@@ -7,6 +7,7 @@ import {
 } from "../../shared/const/league.const";
 import { visuallyHidden } from "../../shared/const/visually-hidden.styles";
 import { FinalTable } from "../FinalTable/FinalTable";
+import { KnockoutResults } from "../KnockoutResults/KnockoutResults";
 import { PhaseGateAction } from "../PhaseGate/PhaseGateAction";
 import { styles } from "./LeagueEnded.styles";
 import type { LeagueEndedProps } from "./LeagueEnded.types";
@@ -29,7 +30,9 @@ export function LeagueEnded({
   adminName,
   pending,
   onProceed,
+  knockout = null,
 }: LeagueEndedProps) {
+  const decided = knockout !== null;
   return (
     <section
       aria-labelledby="league-ended-title"
@@ -42,16 +45,27 @@ export function LeagueEnded({
           League ended
         </p>
         <h1 id="league-ended-title" {...stylex.props(styles.title)}>
-          The league is over
+          {decided ? "The season is decided" : "The league is over"}
         </h1>
         <p {...stylex.props(styles.lede)}>
-          All {LEAGUE_MATCHES} matches are played and the top {PLAYOFF_PLACES}{" "}
-          go through.{" "}
-          {isAdmin
-            ? "Start the playoffs when your lobby is ready."
-            : `${adminName}, the lobby admin, starts the playoffs.`}
+          {decided
+            ? `None of your lobby's franchises finished in the top ${PLAYOFF_PLACES}, so the knockout was played without you. ${
+                isAdmin
+                  ? "Open the awards ceremony when your lobby is ready."
+                  : `${adminName}, the lobby admin, opens the awards ceremony.`
+              }`
+            : `All ${LEAGUE_MATCHES} matches are played and the top ${PLAYOFF_PLACES} go through. ${
+                isAdmin
+                  ? "Start the playoffs when your lobby is ready."
+                  : `${adminName}, the lobby admin, starts the playoffs.`
+              }`}
         </p>
       </header>
+      {knockout ? (
+        <div {...stylex.props(styles.results)}>
+          <KnockoutResults places={knockout} owners={owners} />
+        </div>
+      ) : null}
       <div {...stylex.props(styles.cols)}>
         {standings === null ? (
           <p aria-busy="true" {...stylex.props(styles.loading)}>
@@ -65,7 +79,9 @@ export function LeagueEnded({
           />
         )}
         <aside aria-label="Next phase" {...stylex.props(styles.side)}>
-          <h2 {...stylex.props(styles.sideTitle)}>Next: the playoffs</h2>
+          <h2 {...stylex.props(styles.sideTitle)}>
+            {decided ? "Next: the awards" : "Next: the playoffs"}
+          </h2>
           <dl {...stylex.props(styles.facts)}>
             <div {...stylex.props(styles.fact)}>
               <dt {...stylex.props(styles.factLabel)}>Matches played</dt>
@@ -81,8 +97,12 @@ export function LeagueEnded({
           <PhaseGateAction
             isAdmin={isAdmin}
             adminName={adminName}
-            actionLabel="Start the playoffs"
-            waitingFor="start the playoffs"
+            actionLabel={
+              decided ? "Go to the awards ceremony" : "Start the playoffs"
+            }
+            waitingFor={
+              decided ? "open the awards ceremony" : "start the playoffs"
+            }
             pending={pending}
             onProceed={onProceed}
           />
